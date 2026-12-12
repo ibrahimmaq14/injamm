@@ -8,6 +8,13 @@
 #include <injamm.hpp>
 #include "codegen_case_types.hpp"
 
+/** @brief Glaze pure reflection (C++23) は const char* メンバを自動反映しないため
+ *         明示的な glz::meta を定義し、VM / NTTP / AOT 全経路で統一的に解決する。 */
+template <>
+struct glz::meta<CaseStringPointerData> {
+  static constexpr auto value = glz::object("text_ptr", &CaseStringPointerData::text_ptr);
+};
+
 inline int live_test_count = 0;
 inline int live_pass_count = 0;
 

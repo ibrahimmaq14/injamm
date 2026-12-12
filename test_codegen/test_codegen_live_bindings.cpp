@@ -34,6 +34,7 @@
 #include "case_raw_this_vals.hpp"
 #include "case_opt_enum_filter.hpp"
 #include "case_u64_enum_name_cmp.hpp"
+#include "case_string_ptr_ops.hpp"
 
 struct CaseCmpRhsVecData {
   std::vector<std::string> items{"a", "b", "c"};
@@ -485,6 +486,29 @@ int run_binding_regression_checks() {
       "unsigned 64-bit enum name comparison without narrowing across 3 backends", "ABCD", enum_u64_d,
       [](auto const& data) { return generated::case_u64_enum_name_cmp(data); });
 #endif
+
+  // 14. const char* メンバ（glz::meta 付き）の 3 バックエンド一致（nullptr / 空文字 / HTML エスケープ含む）
+  CaseStringPointerData ptr_html{.text_ptr = "<a&b>"};
+  CaseStringPointerData ptr_empty{.text_ptr = ""};
+  CaseStringPointerData ptr_null{.text_ptr = nullptr};
+  live_check_3backends<
+      "{{text_ptr}}|{{{text_ptr}}}|{{text_ptr | upper}}|{{text_ptr.size}}|"
+      "{{#if text_ptr}}T{{else}}F{{/if}}|{{^text_ptr}}E{{/text_ptr}}">(
+      "const char* member emit/raw/filter/size/if/inverted across 3 backends",
+      "&lt;a&amp;b&gt;|<a&b>|&lt;A&amp;B&gt;|5|T|", ptr_html,
+      [](auto const& data) { return generated::case_string_ptr_ops(data); });
+  live_check_3backends<
+      "{{text_ptr}}|{{{text_ptr}}}|{{text_ptr | upper}}|{{text_ptr.size}}|"
+      "{{#if text_ptr}}T{{else}}F{{/if}}|{{^text_ptr}}E{{/text_ptr}}">(
+      "const char* empty string across 3 backends",
+      "|||0|F|E", ptr_empty,
+      [](auto const& data) { return generated::case_string_ptr_ops(data); });
+  live_check_3backends<
+      "{{text_ptr}}|{{{text_ptr}}}|{{text_ptr | upper}}|{{text_ptr.size}}|"
+      "{{#if text_ptr}}T{{else}}F{{/if}}|{{^text_ptr}}E{{/text_ptr}}">(
+      "const char* nullptr across 3 backends",
+      "|||0|F|E", ptr_null,
+      [](auto const& data) { return generated::case_string_ptr_ops(data); });
 
   return 0;
 }

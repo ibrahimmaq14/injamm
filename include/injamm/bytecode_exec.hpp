@@ -127,62 +127,79 @@ class bc_executor {
    */
   template <class V, class F>
   static auto visit_field_by_index(V const& v, std::uint32_t field_index, F&& visitor) -> std::expected<void, error_ctx> {
-    constexpr auto sz   = static_cast<std::size_t>(glz::reflect<V>::size);
-    auto           tied = glz::to_tie(v);
-    using visitor_t     = decltype(visitor(glz::get<0>(tied)));
-    std::expected<void, error_ctx> result{};
-    switch (field_index) {
-    case 0: if constexpr (0 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<0>(tied)); else result = visitor(glz::get<0>(tied)); break; } [[fallthrough]];
-    case 1: if constexpr (1 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<1>(tied)); else result = visitor(glz::get<1>(tied)); break; } [[fallthrough]];
-    case 2: if constexpr (2 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<2>(tied)); else result = visitor(glz::get<2>(tied)); break; } [[fallthrough]];
-    case 3: if constexpr (3 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<3>(tied)); else result = visitor(glz::get<3>(tied)); break; } [[fallthrough]];
-    case 4: if constexpr (4 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<4>(tied)); else result = visitor(glz::get<4>(tied)); break; } [[fallthrough]];
-    case 5: if constexpr (5 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<5>(tied)); else result = visitor(glz::get<5>(tied)); break; } [[fallthrough]];
-    case 6: if constexpr (6 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<6>(tied)); else result = visitor(glz::get<6>(tied)); break; } [[fallthrough]];
-    case 7: if constexpr (7 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<7>(tied)); else result = visitor(glz::get<7>(tied)); break; } [[fallthrough]];
-    case 8: if constexpr (8 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<8>(tied)); else result = visitor(glz::get<8>(tied)); break; } [[fallthrough]];
-    case 9: if constexpr (9 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<9>(tied)); else result = visitor(glz::get<9>(tied)); break; } [[fallthrough]];
-    case 10: if constexpr (10 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<10>(tied)); else result = visitor(glz::get<10>(tied)); break; } [[fallthrough]];
-    case 11: if constexpr (11 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<11>(tied)); else result = visitor(glz::get<11>(tied)); break; } [[fallthrough]];
-    case 12: if constexpr (12 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<12>(tied)); else result = visitor(glz::get<12>(tied)); break; } [[fallthrough]];
-    case 13: if constexpr (13 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<13>(tied)); else result = visitor(glz::get<13>(tied)); break; } [[fallthrough]];
-    case 14: if constexpr (14 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<14>(tied)); else result = visitor(glz::get<14>(tied)); break; } [[fallthrough]];
-    case 15: if constexpr (15 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<15>(tied)); else result = visitor(glz::get<15>(tied)); break; } [[fallthrough]];
-    case 16: if constexpr (16 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<16>(tied)); else result = visitor(glz::get<16>(tied)); break; } [[fallthrough]];
-    case 17: if constexpr (17 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<17>(tied)); else result = visitor(glz::get<17>(tied)); break; } [[fallthrough]];
-    case 18: if constexpr (18 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<18>(tied)); else result = visitor(glz::get<18>(tied)); break; } [[fallthrough]];
-    case 19: if constexpr (19 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<19>(tied)); else result = visitor(glz::get<19>(tied)); break; } [[fallthrough]];
-    case 20: if constexpr (20 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<20>(tied)); else result = visitor(glz::get<20>(tied)); break; } [[fallthrough]];
-    case 21: if constexpr (21 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<21>(tied)); else result = visitor(glz::get<21>(tied)); break; } [[fallthrough]];
-    case 22: if constexpr (22 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<22>(tied)); else result = visitor(glz::get<22>(tied)); break; } [[fallthrough]];
-    case 23: if constexpr (23 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<23>(tied)); else result = visitor(glz::get<23>(tied)); break; } [[fallthrough]];
-    case 24: if constexpr (24 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<24>(tied)); else result = visitor(glz::get<24>(tied)); break; } [[fallthrough]];
-    case 25: if constexpr (25 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<25>(tied)); else result = visitor(glz::get<25>(tied)); break; } [[fallthrough]];
-    case 26: if constexpr (26 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<26>(tied)); else result = visitor(glz::get<26>(tied)); break; } [[fallthrough]];
-    case 27: if constexpr (27 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<27>(tied)); else result = visitor(glz::get<27>(tied)); break; } [[fallthrough]];
-    case 28: if constexpr (28 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<28>(tied)); else result = visitor(glz::get<28>(tied)); break; } [[fallthrough]];
-    case 29: if constexpr (29 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<29>(tied)); else result = visitor(glz::get<29>(tied)); break; } [[fallthrough]];
-    case 30: if constexpr (30 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<30>(tied)); else result = visitor(glz::get<30>(tied)); break; } [[fallthrough]];
-    case 31: if constexpr (31 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(glz::get<31>(tied)); else result = visitor(glz::get<31>(tied)); break; } [[fallthrough]];
-      default: break;
-    }
-    if (field_index >= 32) {
-      [&]<std::size_t... I>(std::index_sequence<I...>) {
-        auto try_index = [&]<std::size_t Idx>() -> bool {
-          if (field_index == Idx) {
-            if constexpr (std::same_as<visitor_t, void>) {
-              visitor(glz::get<Idx>(tied));
-            } else {
-              result = visitor(glz::get<Idx>(tied));
+    constexpr auto sz = static_cast<std::size_t>(glz::reflect<V>::size);
+    if constexpr (sz == 0) {
+      return {};
+    } else {
+      [[maybe_unused]] auto tied = [&] {
+        if constexpr (!has_explicit_glz_meta_v<V>) {
+          return glz::to_tie(v);
+        } else {
+          return 0;
+        }
+      }();
+      auto get_field = [&]<std::size_t Idx>() -> decltype(auto) {
+        if constexpr (has_explicit_glz_meta_v<V>) {
+          return glz_get_field<Idx>(v);
+        } else {
+          return glz::get<Idx>(tied);
+        }
+      };
+      using visitor_t = decltype(visitor(get_field.template operator()<0>()));
+      std::expected<void, error_ctx> result{};
+      switch (field_index) {
+      case 0: if constexpr (0 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<0>()); else result = visitor(get_field.template operator()<0>()); break; } [[fallthrough]];
+      case 1: if constexpr (1 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<1>()); else result = visitor(get_field.template operator()<1>()); break; } [[fallthrough]];
+      case 2: if constexpr (2 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<2>()); else result = visitor(get_field.template operator()<2>()); break; } [[fallthrough]];
+      case 3: if constexpr (3 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<3>()); else result = visitor(get_field.template operator()<3>()); break; } [[fallthrough]];
+      case 4: if constexpr (4 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<4>()); else result = visitor(get_field.template operator()<4>()); break; } [[fallthrough]];
+      case 5: if constexpr (5 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<5>()); else result = visitor(get_field.template operator()<5>()); break; } [[fallthrough]];
+      case 6: if constexpr (6 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<6>()); else result = visitor(get_field.template operator()<6>()); break; } [[fallthrough]];
+      case 7: if constexpr (7 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<7>()); else result = visitor(get_field.template operator()<7>()); break; } [[fallthrough]];
+      case 8: if constexpr (8 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<8>()); else result = visitor(get_field.template operator()<8>()); break; } [[fallthrough]];
+      case 9: if constexpr (9 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<9>()); else result = visitor(get_field.template operator()<9>()); break; } [[fallthrough]];
+      case 10: if constexpr (10 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<10>()); else result = visitor(get_field.template operator()<10>()); break; } [[fallthrough]];
+      case 11: if constexpr (11 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<11>()); else result = visitor(get_field.template operator()<11>()); break; } [[fallthrough]];
+      case 12: if constexpr (12 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<12>()); else result = visitor(get_field.template operator()<12>()); break; } [[fallthrough]];
+      case 13: if constexpr (13 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<13>()); else result = visitor(get_field.template operator()<13>()); break; } [[fallthrough]];
+      case 14: if constexpr (14 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<14>()); else result = visitor(get_field.template operator()<14>()); break; } [[fallthrough]];
+      case 15: if constexpr (15 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<15>()); else result = visitor(get_field.template operator()<15>()); break; } [[fallthrough]];
+      case 16: if constexpr (16 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<16>()); else result = visitor(get_field.template operator()<16>()); break; } [[fallthrough]];
+      case 17: if constexpr (17 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<17>()); else result = visitor(get_field.template operator()<17>()); break; } [[fallthrough]];
+      case 18: if constexpr (18 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<18>()); else result = visitor(get_field.template operator()<18>()); break; } [[fallthrough]];
+      case 19: if constexpr (19 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<19>()); else result = visitor(get_field.template operator()<19>()); break; } [[fallthrough]];
+      case 20: if constexpr (20 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<20>()); else result = visitor(get_field.template operator()<20>()); break; } [[fallthrough]];
+      case 21: if constexpr (21 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<21>()); else result = visitor(get_field.template operator()<21>()); break; } [[fallthrough]];
+      case 22: if constexpr (22 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<22>()); else result = visitor(get_field.template operator()<22>()); break; } [[fallthrough]];
+      case 23: if constexpr (23 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<23>()); else result = visitor(get_field.template operator()<23>()); break; } [[fallthrough]];
+      case 24: if constexpr (24 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<24>()); else result = visitor(get_field.template operator()<24>()); break; } [[fallthrough]];
+      case 25: if constexpr (25 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<25>()); else result = visitor(get_field.template operator()<25>()); break; } [[fallthrough]];
+      case 26: if constexpr (26 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<26>()); else result = visitor(get_field.template operator()<26>()); break; } [[fallthrough]];
+      case 27: if constexpr (27 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<27>()); else result = visitor(get_field.template operator()<27>()); break; } [[fallthrough]];
+      case 28: if constexpr (28 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<28>()); else result = visitor(get_field.template operator()<28>()); break; } [[fallthrough]];
+      case 29: if constexpr (29 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<29>()); else result = visitor(get_field.template operator()<29>()); break; } [[fallthrough]];
+      case 30: if constexpr (30 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<30>()); else result = visitor(get_field.template operator()<30>()); break; } [[fallthrough]];
+      case 31: if constexpr (31 < sz) { if constexpr (std::same_as<visitor_t, void>) visitor(get_field.template operator()<31>()); else result = visitor(get_field.template operator()<31>()); break; } [[fallthrough]];
+        default: break;
+      }
+      if (field_index >= 32) {
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+          auto try_index = [&]<std::size_t Idx>() -> bool {
+            if (field_index == Idx) {
+              if constexpr (std::same_as<visitor_t, void>) {
+                visitor(get_field.template operator()<Idx>());
+              } else {
+                result = visitor(get_field.template operator()<Idx>());
+              }
+              return true;
             }
-            return true;
-          }
-          return false;
-        };
-        (void)(try_index.template operator()<I>() || ...);
-      }(std::make_index_sequence<sz>{});
+            return false;
+          };
+          (void)(try_index.template operator()<I>() || ...);
+        }(std::make_index_sequence<sz>{});
+      }
+      return result;
     }
-    return result;
   }
 
   /**
@@ -193,40 +210,55 @@ class bc_executor {
   static auto process_terminal_node(V const& v, std::string_view path, F&& visitor, std::uint32_t hint = UINT32_MAX) -> std::expected<void, error_ctx> {
     if constexpr (ct_glz_reflectable<V>) {
       constexpr auto sz = static_cast<std::size_t>(glz::reflect<V>::size);
-      /** ヒントが有効なら名前検証のみで O(1) アクセス */
-      if (hint < sz && std::string_view{glz::reflect<V>::keys[hint]} == path) {
-        return visit_field_by_index(v, hint, std::forward<F>(visitor));
-      }
-      auto           tied = glz::to_tie(v);
-      using visitor_r     = decltype(visitor(glz::get<0>(tied)));
-      if constexpr (std::same_as<visitor_r, void>) {
-        [&]<std::size_t... I>(std::index_sequence<I...>) {
-          auto try_one = [&]<std::size_t Idx>() -> bool {
-            if (std::string_view{glz::reflect<V>::keys[Idx]} == path) {
-              visitor(glz::get<Idx>(tied));
-              return true;
-            }
-            return false;
-          };
-          (void)(try_one.template operator()<I>() || ...);
-        }(std::make_index_sequence<sz>{});
-      } else {
-        std::expected<void, error_ctx> result{};
-        bool found = false;
-        [&]<std::size_t... I>(std::index_sequence<I...>) {
-          auto try_one = [&]<std::size_t Idx>() -> bool {
-            if (!result) return true;
-            if (found) return true;
-            if (std::string_view{glz::reflect<V>::keys[Idx]} == path) {
-              result = visitor(glz::get<Idx>(tied));
-              found = true;
-              return true;
-            }
-            return false;
-          };
-          (void)(try_one.template operator()<I>() || ...);
-        }(std::make_index_sequence<sz>{});
-        return result;
+      if constexpr (sz > 0) {
+        /** ヒントが有効なら名前検証のみで O(1) アクセス */
+        if (hint < sz && std::string_view{glz::reflect<V>::keys[hint]} == path) {
+          return visit_field_by_index(v, hint, std::forward<F>(visitor));
+        }
+        [[maybe_unused]] auto tied = [&] {
+          if constexpr (!has_explicit_glz_meta_v<V>) {
+            return glz::to_tie(v);
+          } else {
+            return 0;
+          }
+        }();
+        auto get_field = [&]<std::size_t Idx>() -> decltype(auto) {
+          if constexpr (has_explicit_glz_meta_v<V>) {
+            return glz_get_field<Idx>(v);
+          } else {
+            return glz::get<Idx>(tied);
+          }
+        };
+        using visitor_r = decltype(visitor(get_field.template operator()<0>()));
+        if constexpr (std::same_as<visitor_r, void>) {
+          [&]<std::size_t... I>(std::index_sequence<I...>) {
+            auto try_one = [&]<std::size_t Idx>() -> bool {
+              if (std::string_view{glz::reflect<V>::keys[Idx]} == path) {
+                visitor(get_field.template operator()<Idx>());
+                return true;
+              }
+              return false;
+            };
+            (void)(try_one.template operator()<I>() || ...);
+          }(std::make_index_sequence<sz>{});
+        } else {
+          std::expected<void, error_ctx> result{};
+          bool found = false;
+          [&]<std::size_t... I>(std::index_sequence<I...>) {
+            auto try_one = [&]<std::size_t Idx>() -> bool {
+              if (!result) return true;
+              if (found) return true;
+              if (std::string_view{glz::reflect<V>::keys[Idx]} == path) {
+                result = visitor(get_field.template operator()<Idx>());
+                found = true;
+                return true;
+              }
+              return false;
+            };
+            (void)(try_one.template operator()<I>() || ...);
+          }(std::make_index_sequence<sz>{});
+          return result;
+        }
       }
     }
     return {};
@@ -268,56 +300,71 @@ class bc_executor {
   static auto process_intermediate_node(V const& v, std::string_view first_key, std::string_view rest_path, F&& visitor,
                                         std::span<std::uint32_t const> hints = {}, std::size_t depth = 0) -> std::expected<void, error_ctx> {
     if constexpr (ct_glz_reflectable<V>) {
-      constexpr auto sz   = static_cast<std::size_t>(glz::reflect<V>::size);
-      /** 発見したフィールドに対する再帰処理（O(1) パスと線形パスで共用） */
-      auto descend = [&](auto const& field) -> std::expected<void, error_ctx> {
-        using FT = std::remove_cvref_t<decltype(field)>;
-        if constexpr (ct_glz_reflectable<FT>) {
-          return resolve_nested_path(field, rest_path, std::forward<F>(visitor), hints, depth + 1);
-        } else if constexpr (ct_is_vector_like<FT>) {
-          auto idx_dot = rest_path.find('.');
-          auto idx_str = rest_path.substr(0, idx_dot);
-          return process_vector_index_access(field, rest_path, idx_dot, idx_str, std::forward<F>(visitor));
-        } else {
-          return {};
+      constexpr auto sz = static_cast<std::size_t>(glz::reflect<V>::size);
+      if constexpr (sz > 0) {
+        /** 発見したフィールドに対する再帰処理（O(1) パスと線形パスで共用） */
+        auto descend = [&](auto const& field) -> std::expected<void, error_ctx> {
+          using FT = std::remove_cvref_t<decltype(field)>;
+          if constexpr (ct_glz_reflectable<FT>) {
+            return resolve_nested_path(field, rest_path, std::forward<F>(visitor), hints, depth + 1);
+          } else if constexpr (ct_is_vector_like<FT>) {
+            auto idx_dot = rest_path.find('.');
+            auto idx_str = rest_path.substr(0, idx_dot);
+            return process_vector_index_access(field, rest_path, idx_dot, idx_str, std::forward<F>(visitor));
+          } else {
+            return {};
+          }
+        };
+        /** ヒントが有効なら名前検証のみで O(1) アクセス */
+        auto const hint = depth < hints.size() ? hints[depth] : UINT32_MAX;
+        if (hint < sz && std::string_view{glz::reflect<V>::keys[hint]} == first_key) {
+          return visit_field_by_index(v, hint, descend);
         }
-      };
-      /** ヒントが有効なら名前検証のみで O(1) アクセス */
-      auto const hint = depth < hints.size() ? hints[depth] : UINT32_MAX;
-      if (hint < sz && std::string_view{glz::reflect<V>::keys[hint]} == first_key) {
-        return visit_field_by_index(v, hint, descend);
-      }
-      auto           tied = glz::to_tie(v);
-      using visitor_r     = decltype(visitor(glz::get<0>(tied)));
+        [[maybe_unused]] auto tied = [&] {
+          if constexpr (!has_explicit_glz_meta_v<V>) {
+            return glz::to_tie(v);
+          } else {
+            return 0;
+          }
+        }();
+        auto get_field = [&]<std::size_t Idx>() -> decltype(auto) {
+          if constexpr (has_explicit_glz_meta_v<V>) {
+            return glz_get_field<Idx>(v);
+          } else {
+            return glz::get<Idx>(tied);
+          }
+        };
+        using visitor_r = decltype(visitor(get_field.template operator()<0>()));
 
-      if constexpr (std::same_as<visitor_r, void>) {
-        [&]<std::size_t... I>(std::index_sequence<I...>) {
-          auto try_one = [&]<std::size_t Idx>() -> bool {
-            if (std::string_view{glz::reflect<V>::keys[Idx]} == first_key) {
-              (void)descend(glz::get<Idx>(tied));
-              return true;
-            }
-            return false;
-          };
-          (void)(try_one.template operator()<I>() || ...);
-        }(std::make_index_sequence<sz>{});
-      } else {
-        std::expected<void, error_ctx> result{};
-        bool found = false;
-        [&]<std::size_t... I>(std::index_sequence<I...>) {
-          auto try_one = [&]<std::size_t Idx>() -> bool {
-            if (!result) return true;
-            if (found) return true;
-            if (std::string_view{glz::reflect<V>::keys[Idx]} == first_key) {
-              result = descend(glz::get<Idx>(tied));
-              found = true;
-              return true;
-            }
-            return false;
-          };
-          (void)(try_one.template operator()<I>() || ...);
-        }(std::make_index_sequence<sz>{});
-        return result;
+        if constexpr (std::same_as<visitor_r, void>) {
+          [&]<std::size_t... I>(std::index_sequence<I...>) {
+            auto try_one = [&]<std::size_t Idx>() -> bool {
+              if (std::string_view{glz::reflect<V>::keys[Idx]} == first_key) {
+                (void)descend(get_field.template operator()<Idx>());
+                return true;
+              }
+              return false;
+            };
+            (void)(try_one.template operator()<I>() || ...);
+          }(std::make_index_sequence<sz>{});
+        } else {
+          std::expected<void, error_ctx> result{};
+          bool found = false;
+          [&]<std::size_t... I>(std::index_sequence<I...>) {
+            auto try_one = [&]<std::size_t Idx>() -> bool {
+              if (!result) return true;
+              if (found) return true;
+              if (std::string_view{glz::reflect<V>::keys[Idx]} == first_key) {
+                result = descend(get_field.template operator()<Idx>());
+                found = true;
+                return true;
+              }
+              return false;
+            };
+            (void)(try_one.template operator()<I>() || ...);
+          }(std::make_index_sequence<sz>{});
+          return result;
+        }
       }
     }
     return {};
@@ -395,48 +442,72 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
     }
   } else if constexpr (ct_glz_reflectable<V>) {
     constexpr auto sz = static_cast<std::size_t>(glz::reflect<V>::size);
-    if (field_index != UINT32_MAX && field_index < sz && std::string_view{glz::reflect<V>::keys[field_index]} == key) {
-      return visit_field_by_index(v, field_index, std::forward<F>(visitor));
-    }
-    auto       tied = glz::to_tie(v);
-    using visitor_t = decltype(visitor(glz::get<0>(tied)));
-
-    /**
-     * フォールバック: フィールド数の少ない構造は線形探索が速い。
-     */
-    if constexpr (std::same_as<visitor_t, void>) {
-      bool found = false;
-      [&]<std::size_t... I>(std::index_sequence<I...>) {
-        auto try_one = [&]<std::size_t Idx>() -> bool {
-          if (std::string_view{glz::reflect<V>::keys[Idx]} == key) {
-            visitor(glz::get<Idx>(tied));
-            found = true;
-            return true;
-          }
-          return false;
-        };
-        (void)(try_one.template operator()<I>() || ...);
-      }(std::make_index_sequence<sz>{});
-      if (!found && !key.empty() && !key.starts_with('@'))
-        return std::unexpected(error_ctx{.ec = error_code::unknown_key});
+    if constexpr (sz == 0) {
+      if constexpr (requires(F& f, int const& dummy) {
+        { f(dummy) } -> std::same_as<void>;
+      }) {
+        if (!key.empty() && !key.starts_with('@')) {
+          return std::unexpected(error_ctx{.ec = error_code::unknown_key});
+        }
+      }
       return {};
     } else {
-      std::expected<void, error_ctx> result{};
-      bool found = false;
-      [&]<std::size_t... I>(std::index_sequence<I...>) {
-        auto try_one = [&]<std::size_t Idx>() -> bool {
-          if (!result) return true;
-          if (found) return true;
-          if (std::string_view{glz::reflect<V>::keys[Idx]} == key) {
-            result = visitor(glz::get<Idx>(tied));
-            found = true;
-            return true;
-          }
-          return false;
-        };
-        (void)(try_one.template operator()<I>() || ...);
-      }(std::make_index_sequence<sz>{});
-      return result;
+      if (field_index != UINT32_MAX && field_index < sz && std::string_view{glz::reflect<V>::keys[field_index]} == key) {
+        return visit_field_by_index(v, field_index, std::forward<F>(visitor));
+      }
+      [[maybe_unused]] auto tied = [&] {
+        if constexpr (!has_explicit_glz_meta_v<V>) {
+          return glz::to_tie(v);
+        } else {
+          return 0;
+        }
+      }();
+      auto get_field = [&]<std::size_t Idx>() -> decltype(auto) {
+        if constexpr (has_explicit_glz_meta_v<V>) {
+          return glz_get_field<Idx>(v);
+        } else {
+          return glz::get<Idx>(tied);
+        }
+      };
+      using visitor_t = decltype(visitor(get_field.template operator()<0>()));
+
+      /**
+       * フォールバック: フィールド数の少ない構造は線形探索が速い。
+       */
+      if constexpr (std::same_as<visitor_t, void>) {
+        bool found = false;
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+          auto try_one = [&]<std::size_t Idx>() -> bool {
+            if (std::string_view{glz::reflect<V>::keys[Idx]} == key) {
+              visitor(get_field.template operator()<Idx>());
+              found = true;
+              return true;
+            }
+            return false;
+          };
+          (void)(try_one.template operator()<I>() || ...);
+        }(std::make_index_sequence<sz>{});
+        if (!found && !key.empty() && !key.starts_with('@'))
+          return std::unexpected(error_ctx{.ec = error_code::unknown_key});
+        return {};
+      } else {
+        std::expected<void, error_ctx> result{};
+        bool found = false;
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+          auto try_one = [&]<std::size_t Idx>() -> bool {
+            if (!result) return true;
+            if (found) return true;
+            if (std::string_view{glz::reflect<V>::keys[Idx]} == key) {
+              result = visitor(get_field.template operator()<Idx>());
+              found = true;
+              return true;
+            }
+            return false;
+          };
+          (void)(try_one.template operator()<I>() || ...);
+        }(std::make_index_sequence<sz>{});
+        return result;
+      }
     }
   }
   return {};
@@ -856,11 +927,13 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
             return serialize_formatted(filtered, *field, chrono_fmt);
           }
           serialize_value(filtered, *field);
-        } else if constexpr (std::same_as<inner_t, std::string> || std::same_as<inner_t, std::string_view>) {
+        } else if constexpr (std::same_as<inner_t, std::string> || std::same_as<inner_t, std::string_view> ||
+                             char_pointer_v<inner_t>) {
+          auto sv = to_sv(*field);
           if (use_chrono_format) {
-            return serialize_formatted(filtered, *field, chrono_fmt);
+            return serialize_formatted(filtered, sv, chrono_fmt);
           }
-          serialize_value(filtered, *field);
+          serialize_value(filtered, sv);
         } else {
           serialize_value(filtered, *field);
         }
@@ -1448,49 +1521,68 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
         }
       } else if constexpr (ct_glz_reflectable<FT>) {
         is_falsy = false;
-        constexpr auto sz = glz::reflect<FT>::size;
-        auto tied = glz::to_tie(field);
-        auto w = fold_section_ops(ref);
-        auto count = kept_count(ref, static_cast<std::uint32_t>(sz));
-        std::expected<void, error_ctx> res{};
-        if (w.bwd) {
-          // リバース: I=0→最後の要素、I=1→その前... のように評価
-          std::uint32_t emitted = 0;
-          [&]<std::size_t... I>(std::index_sequence<I...>) {
-            (([&] {
-               if (!res) return;
-               constexpr auto src_idx = sz - 1u - I;
-               if (!kept(ref, static_cast<std::uint32_t>(src_idx), static_cast<std::uint32_t>(sz))) return;
-               using elem_t = std::remove_cvref_t<decltype(glz::get<src_idx>(tied))>;
-               bc_loop_state ls;
-               ls.parent = ex.loop_;
-               ls.count = count; ls.index = emitted; ls.key = glz::reflect<FT>::keys[src_idx];
-               bind_loop_elem(ls, ref.key, &glz::get<src_idx>(tied));
-               bc_executor<elem_t, RootT, Sink> child_exec(ex.bc_, glz::get<src_idx>(tied), ex.root_value_, &ls, ex.out_, ex.filtered_shared_ ? ex.filtered_shared_ : &ex.filtered_scratch_);
-               res = child_exec.execute_impl(pc + 1, body_end - 1);
-               ++emitted;
-            }()), ...);
-          }(std::make_index_sequence<sz>{});
+        constexpr auto sz = static_cast<std::size_t>(glz::reflect<FT>::size);
+        if constexpr (sz == 0) {
+          return {};
         } else {
-          // フォワード
-          std::uint32_t emitted = 0;
-          [&]<std::size_t... I>(std::index_sequence<I...>) {
-            (([&] {
-               if (!res) return;
-               constexpr auto src_idx = I;
-               if (!kept(ref, static_cast<std::uint32_t>(src_idx), static_cast<std::uint32_t>(sz))) return;
-               using elem_t = std::remove_cvref_t<decltype(glz::get<src_idx>(tied))>;
-               bc_loop_state ls;
-               ls.parent = ex.loop_;
-               ls.count = count; ls.index = emitted; ls.key = glz::reflect<FT>::keys[src_idx];
-               bind_loop_elem(ls, ref.key, &glz::get<src_idx>(tied));
-               bc_executor<elem_t, RootT, Sink> child_exec(ex.bc_, glz::get<src_idx>(tied), ex.root_value_, &ls, ex.out_, ex.filtered_shared_ ? ex.filtered_shared_ : &ex.filtered_scratch_);
-               res = child_exec.execute_impl(pc + 1, body_end - 1);
-               ++emitted;
-            }()), ...);
-          }(std::make_index_sequence<sz>{});
+          [[maybe_unused]] auto tied = [&] {
+            if constexpr (!has_explicit_glz_meta_v<FT>) {
+              return glz::to_tie(field);
+            } else {
+              return 0;
+            }
+          }();
+          auto get_field = [&]<std::size_t Idx>() -> decltype(auto) {
+            if constexpr (has_explicit_glz_meta_v<FT>) {
+              return glz_get_field<Idx>(field);
+            } else {
+              return glz::get<Idx>(tied);
+            }
+          };
+          auto w = fold_section_ops(ref);
+          auto count = kept_count(ref, static_cast<std::uint32_t>(sz));
+          std::expected<void, error_ctx> res{};
+          if (w.bwd) {
+            // リバース: I=0→最後の要素、I=1→その前... のように評価
+            std::uint32_t emitted = 0;
+            [&]<std::size_t... I>(std::index_sequence<I...>) {
+              (([&] {
+                 if (!res) return;
+                 constexpr auto src_idx = sz - 1u - I;
+                 if (!kept(ref, static_cast<std::uint32_t>(src_idx), static_cast<std::uint32_t>(sz))) return;
+                 auto const& elem_ref = get_field.template operator()<src_idx>();
+                 using elem_t = std::remove_cvref_t<decltype(elem_ref)>;
+                 bc_loop_state ls;
+                 ls.parent = ex.loop_;
+                 ls.count = count; ls.index = emitted; ls.key = glz::reflect<FT>::keys[src_idx];
+                 bind_loop_elem(ls, ref.key, &elem_ref);
+                 bc_executor<elem_t, RootT, Sink> child_exec(ex.bc_, elem_ref, ex.root_value_, &ls, ex.out_, ex.filtered_shared_ ? ex.filtered_shared_ : &ex.filtered_scratch_);
+                 res = child_exec.execute_impl(pc + 1, body_end - 1);
+                 ++emitted;
+              }()), ...);
+            }(std::make_index_sequence<sz>{});
+          } else {
+            // フォワード
+            std::uint32_t emitted = 0;
+            [&]<std::size_t... I>(std::index_sequence<I...>) {
+              (([&] {
+                 if (!res) return;
+                 constexpr auto src_idx = I;
+                 if (!kept(ref, static_cast<std::uint32_t>(src_idx), static_cast<std::uint32_t>(sz))) return;
+                 auto const& elem_ref = get_field.template operator()<src_idx>();
+                 using elem_t = std::remove_cvref_t<decltype(elem_ref)>;
+                 bc_loop_state ls;
+                 ls.parent = ex.loop_;
+                 ls.count = count; ls.index = emitted; ls.key = glz::reflect<FT>::keys[src_idx];
+                 bind_loop_elem(ls, ref.key, &elem_ref);
+                 bc_executor<elem_t, RootT, Sink> child_exec(ex.bc_, elem_ref, ex.root_value_, &ls, ex.out_, ex.filtered_shared_ ? ex.filtered_shared_ : &ex.filtered_scratch_);
+                 res = child_exec.execute_impl(pc + 1, body_end - 1);
+                 ++emitted;
+              }()), ...);
+            }(std::make_index_sequence<sz>{});
+          }
+          return res;
         }
-        return res;
       }
       return {};
   }
@@ -1957,6 +2049,8 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
     using FTv = std::remove_cvref_t<FT>;
     if constexpr (requires { field.size(); }) {
       return static_cast<std::uint64_t>(field.size());
+    } else if constexpr (char_pointer_v<FTv>) {
+      return static_cast<std::uint64_t>(to_sv(field).size());
     } else if constexpr (forward_iterable<FTv>) {
       std::uint64_t n = 0;
       for (auto it = field.begin(), end = field.end(); it != end; ++it) ++n;
@@ -2131,7 +2225,7 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
   /** @brief JSONシリアライズヘルパー（glz::write_json を呼ぶ） */
   template <class Buffer, class V>
   static void json_serialize_value(Buffer& out, V const& value) {
-    if constexpr (glz::reflectable<V>) {
+    if constexpr (ct_glz_reflectable<V> && glz::write_supported<V, glz::JSON>) {
       auto ec = glz::write_json(value, out);
       (void)ec;
     } else if constexpr (serializable_v<V>) {

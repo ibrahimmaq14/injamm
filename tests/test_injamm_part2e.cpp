@@ -237,3 +237,136 @@ TEST_CASE("compare empty string literal rhs", "[injamm][compare][v7]") {
   REQUIRE(r2.has_value());
   CHECK(*r2 == "Y");
 }
+
+// ---- Issue #18: glz::meta / const char* メンバ / reflect::size == 0 型 ----
+
+struct BcCstrMetaData {
+  const char*                text_ptr = "ptr";
+  std::optional<const char*> opt_ptr  = "opt";
+};
+
+template <>
+struct glz::meta<BcCstrMetaData> {
+  static constexpr auto value = glz::object("text_ptr", &BcCstrMetaData::text_ptr,
+                                            "opt_ptr", &BcCstrMetaData::opt_ptr);
+};
+
+struct BcReorderedMetaData {
+  int         hidden = 999;
+  std::string first  = "A";
+  const char* second = "B";
+  int         third  = 42;
+};
+
+template <>
+struct glz::meta<BcReorderedMetaData> {
+  static constexpr auto value = glz::object("third", &BcReorderedMetaData::third,
+                                            "second", &BcReorderedMetaData::second,
+                                            "first", &BcReorderedMetaData::first);
+};
+
+class BcNonAggregateMetaData {
+ public:
+  explicit BcNonAggregateMetaData(const char* label, int count) : label_(label), count_(count) {}
+  const char* label_;
+  int         count_;
+};
+
+template <>
+struct glz::meta<BcNonAggregateMetaData> {
+  static constexpr auto value = glz::object("label", &BcNonAggregateMetaData::label_,
+                                            "count", &BcNonAggregateMetaData::count_);
+};
+
+struct BcEmptyStruct {};
+
+struct BcRawPtrNoMeta {
+  const char* text_ptr = "PTR";
+};
+
+TEST_CASE("const char* member with glz::meta works in VM and NTTP", "[injamm][issue18][cstring]") {
+  BcCstrMetaData d{"<hello>", "world"};
+  BcCstrMetaData d_empty{"", ""};
+  BcCstrMetaData d_null{nullptr, std::nullopt};
+
+  constexpr injamm::fixed_string tmpl =
+      "{{text_ptr}}|{{{text_ptr}}}|{{text_ptr | upper}}|{{text_ptr.size}}|"
+      "{{#text_ptr}}[{{text_ptr}}]{{/text_ptr}}|{{^text_ptr}}N{{/text_ptr}}|"
+      "{{#if text_ptr == \"<hello>\"}}EQ{{else}}NE{{/if}}|"
+      "{{opt_ptr | upper}}";
+
+  auto vm1 = injamm::engine<BcCstrMetaData>(std::string_view{tmpl.data, tmpl.size()}).render(d);
+  auto ct1 = injamm::render<tmpl>(d);
+  REQUIRE(vm1.has_value());
+  REQUIRE(ct1.has_value());
+  CHECK(*vm1 == "&lt;hello&gt;|<hello>|&lt;HELLO&gt;|7|[&lt;hello&gt;]||EQ|WORLD");
+  CHECK(*ct1 == *vm1);
+
+  auto vm2 = injamm::engine<BcCstrMetaData>(std::string_view{tmpl.data, tmpl.size()}).render(d_empty);
+  auto ct2 = injamm::render<tmpl>(d_empty);
+  REQUIRE(vm2.has_value());
+  REQUIRE(ct2.has_value());
+  CHECK(*vm2 == "|||0||N|NE|");
+  CHECK(*ct2 == *vm2);
+
+  auto vm3 = injamm::engine<BcCstrMetaData>(std::string_view{tmpl.data, tmpl.size()}).render(d_null);
+  auto ct3 = injamm::render<tmpl>(d_null);
+  REQUIRE(vm3.has_value());
+  REQUIRE(ct3.has_value());
+  CHECK(*vm3 == "|||0||N|NE|");
+  CHECK(*ct3 == *vm3);
+
+  // ct_exec 高速パス（単純な直線テンプレート）でも glz::meta 経由の const char* が動作する
+  constexpr injamm::fixed_string simple_tmpl = "v={{text_ptr}}";
+  auto                           ct_simple   = injamm::render<simple_tmpl>(d);
+  REQUIRE(ct_simple.has_value());
+  CHECK(*ct_simple == "v=&lt;hello&gt;");
+}
+
+TEST_CASE("glz::meta reordered, subset, and non-aggregate types resolve via glz::get_member", "[injamm][issue18][meta]") {
+  BcReorderedMetaData r;
+  constexpr injamm::fixed_string tmpl_r = "{{first}}-{{second}}-{{third}}";
+  auto                           vm_r   = injamm::engine<BcReorderedMetaData>(std::string_view{tmpl_r.data, tmpl_r.size()}).render(r);
+  auto                           ct_r   = injamm::render<tmpl_r>(r);
+  REQUIRE(vm_r.has_value());
+  REQUIRE(ct_r.has_value());
+  CHECK(*vm_r == "A-B-42");
+  CHECK(*ct_r == "A-B-42");
+
+  // glz::meta に含まれていない hidden メンバは unknown_key
+  auto vm_hidden = injamm::engine<BcReorderedMetaData>("{{hidden}}").render(r);
+  REQUIRE(!vm_hidden.has_value());
+  CHECK(vm_hidden.error().ec == injamm::error_code::unknown_key);
+
+  // 非アグリゲートクラス（ユーザー定義コンストラクタあり）
+  BcNonAggregateMetaData na{"non-agg", 7};
+  constexpr injamm::fixed_string tmpl_na = "{{label}}:{{count}}";
+  auto                           vm_na   = injamm::engine<BcNonAggregateMetaData>(std::string_view{tmpl_na.data, tmpl_na.size()}).render(na);
+  auto                           ct_na   = injamm::render<tmpl_na>(na);
+  REQUIRE(vm_na.has_value());
+  REQUIRE(ct_na.has_value());
+  CHECK(*vm_na == "non-agg:7");
+  CHECK(*ct_na == "non-agg:7");
+}
+
+TEST_CASE("reflect size == 0 structs compile safely in VM", "[injamm][issue18][zero-reflect]") {
+  BcEmptyStruct empty{};
+  auto          lit_r = injamm::engine<BcEmptyStruct>("hello").render(empty);
+  REQUIRE(lit_r.has_value());
+  CHECK(*lit_r == "hello");
+
+  auto miss_r = injamm::engine<BcEmptyStruct>("{{missing}}").render(empty);
+  REQUIRE(!miss_r.has_value());
+  CHECK(miss_r.error().ec == injamm::error_code::unknown_key);
+
+  // glz::meta なしの const char* 構造体（C++23 Glaze pure reflection では reflect::size == 0）も
+  // コンパイルエラー（static_assert）にならず安全に動作する
+  BcRawPtrNoMeta raw_no_meta{};
+  auto           lit_raw = injamm::engine<BcRawPtrNoMeta>("plain").render(raw_no_meta);
+  REQUIRE(lit_raw.has_value());
+  CHECK(*lit_raw == "plain");
+
+  auto sec_raw = injamm::engine<BcRawPtrNoMeta>("{{#text_ptr}}X{{else}}Y{{/text_ptr}}").render(raw_no_meta);
+  REQUIRE(sec_raw.has_value());
+  CHECK(*sec_raw == "Y");
+}

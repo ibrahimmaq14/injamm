@@ -802,6 +802,8 @@ if(BUILD_UTIL)
       "{{opt_level | upper}}|{{opt_empty | default(\"NONE\")}}|{{opt_num | add(5)}}")
     add_codegen_case(u64_enum_name_cmp
       "{{#if u64_enum == \"max\"}}A{{else}}a{{/if}}{{#if u64_enum != \"near_max\"}}B{{else}}b{{/if}}{{#if u64_enum == max_name}}C{{else}}c{{/if}}{{#if u64_zero < \"max\"}}D{{else}}d{{/if}}")
+    add_codegen_case(string_ptr_ops
+      "{{text_ptr}}|{{{text_ptr}}}|{{text_ptr | upper}}|{{text_ptr.size}}|{{#if text_ptr}}T{{else}}F{{/if}}|{{^text_ptr}}E{{/text_ptr}}")
     # partial の通常ケースはスコープごとに個別名前空間へ生成し、
     # test_codegen_live_partials.cpp で VM と比較する。
     function(add_codegen_case_partial name tmpl)

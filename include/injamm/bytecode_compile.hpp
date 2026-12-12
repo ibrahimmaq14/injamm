@@ -76,8 +76,7 @@ void compile_ctx_with_field_type(std::uint32_t field_idx, F&& fn) {
     [&]<std::size_t... I>(std::index_sequence<I...>) {
       (([&] {
          if (I == field_idx) {
-           using tied_t = decltype(glz::to_tie(std::declval<V const&>()));
-           using FT     = std::remove_cvref_t<decltype(glz::get<I>(std::declval<tied_t>()))>;
+           using FT = glz_field_t<V, I>;
            fn.template operator()<FT>();
          }
        }()),
@@ -471,8 +470,7 @@ class bc_compiler {
         (([&] {
            if (I == field_idx) {
              /** std::declval を使い未評価コンテキストで型を取得（null 逆参照を避ける） */
-             using tied_t = decltype(glz::to_tie(std::declval<V const&>()));
-             using FT     = std::remove_cvref_t<decltype(glz::get<I>(std::declval<tied_t>()))>;
+             using FT = glz_field_t<V, I>;
              fn.template operator()<FT>();
            }
          }()),

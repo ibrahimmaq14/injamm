@@ -1288,13 +1288,15 @@ class code_generator {
     emit_raw("    return v.has_value();");
     emit_raw("  } else if constexpr (std::same_as<T, std::string> || std::same_as<T, std::string_view> ||");
     emit_raw("             (std::is_pointer_v<T> && std::convertible_to<T, const char*>)) {");
-    emit_raw("    return !std::string_view{v}.empty();");
+    emit_raw("    return !injamm::detail::to_sv(v).empty();");
     emit_raw("  } else if constexpr (requires { v.begin(); v.end(); }) {");
     emit_raw("    return !(v.begin() == v.end());");
     emit_raw("  } else if constexpr (std::is_enum_v<T>) {");
     emit_raw("    return static_cast<std::underlying_type_t<T>>(v) != 0;");
     emit_raw("  } else if constexpr (std::is_arithmetic_v<T>) {");
     emit_raw("    return v != 0;");
+    emit_raw("  } else if constexpr (std::is_pointer_v<T>) {");
+    emit_raw("    return v != nullptr;");
     emit_raw("  } else {");
     emit_raw("    return true;");
     emit_raw("  }");
@@ -2980,7 +2982,7 @@ class code_generator {
     }
     else if (op == bc::opcode::emit_if) {
       auto access = resolve_if_access(bc.var_refs[inst.operand2]);
-      emit("if (static_cast<bool>(" + access + ")) {");
+      emit("if (" + cgns_name() + "::cg_truthy(" + access + ")) {");
       ++indent_;
       auto const& ownership = control_ownership_.at(&inst);
       open_blocks_.push_back({
@@ -3258,14 +3260,14 @@ class code_generator {
     else if (op == bc::opcode::emit_if_or || op == bc::opcode::emit_if_and) {
       auto lhs = resolve_if_access(bc.var_refs[inst.operand2]);
       auto rhs = resolve_if_access(bc.var_refs[inst.operand3]);
-      emit("if ((static_cast<bool>(" + lhs + ")) " + (op == bc::opcode::emit_if_or ? "||" : "&&") + " (static_cast<bool>(" + rhs + "))) {");
+      emit("if (" + cgns_name() + "::cg_truthy(" + lhs + ") " + (op == bc::opcode::emit_if_or ? "||" : "&&") + " " + cgns_name() + "::cg_truthy(" + rhs + ")) {");
       ++indent_;
       auto const& ownership = control_ownership_.at(&inst);
       open_blocks_.push_back({.syntax = block_syntax_kind::condition, .control_id = ownership.id});
     }
     else if (op == bc::opcode::emit_if_not) {
       auto access = resolve_if_access(bc.var_refs[inst.operand2]);
-      emit("if (!static_cast<bool>(" + access + ")) {");
+      emit("if (!" + cgns_name() + "::cg_truthy(" + access + ")) {");
       ++indent_;
       auto const& ownership = control_ownership_.at(&inst);
       open_blocks_.push_back({.syntax = block_syntax_kind::condition, .control_id = ownership.id});

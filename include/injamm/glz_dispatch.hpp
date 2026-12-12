@@ -57,6 +57,19 @@ concept ct_glz_reflectable = requires {
   glz::reflect<T>::size;
 } && !is_std_map_like_v<T>;
 
+/**
+ * @brief 明示的 glz::meta / glz::merge を持つ型かどうかを判定する
+ *
+ * @details glaze_object_t / glaze_merge_t は glz::reflect<T>::values と
+ *          glz::get_member() 経由でメンバアクセスを行う必要がある。
+ *          glz::to_tie() はアグリゲートの構造化束縛（pure reflection）に依存するため、
+ *          const char* メンバを持つ型・非アグリゲート型・glz::meta で順序変更や
+ *          部分公開を行った型では glz::reflect<T> と一致しない。
+ */
+template <class T>
+inline constexpr bool has_explicit_glz_meta_v =
+    glz::glaze_object_t<std::remove_cvref_t<T>> || glz::glaze_merge_t<std::remove_cvref_t<T>>;
+
 // -- bind() 用コンテナ直接バインド型 --
 
 /**
@@ -165,3 +178,31 @@ auto to_tie(
 }
 
 } // namespace glz
+
+namespace injamm::detail {
+
+/**
+ * @brief glz::reflect<V> のインデックス I に対応するメンバ値へアクセスする
+ *
+ * @details 明示的 glz::meta / glz::merge を持つ型は glz::get_member() を用い、
+ *          pure reflection / bound_context は glz::to_tie() を用いる。
+ *          bound_context 用の glz::to_tie オーバーロードより後に定義することで
+ *          2-phase lookup で確実に解決させる。
+ */
+template <std::size_t I, class V>
+constexpr decltype(auto) glz_get_field(V const& v) {
+  using U = std::remove_cvref_t<V>;
+  if constexpr (has_explicit_glz_meta_v<U>) {
+    return glz::get_member(v, glz::get<I>(glz::reflect<U>::values));
+  } else {
+    return glz::get<I>(glz::to_tie(v));
+  }
+}
+
+/**
+ * @brief glz::reflect<V> のインデックス I に対応するメンバの cvref 除去済み型
+ */
+template <class V, std::size_t I>
+using glz_field_t = std::remove_cvref_t<decltype(glz_get_field<I>(std::declval<V const&>()))>;
+
+} // namespace injamm::detail

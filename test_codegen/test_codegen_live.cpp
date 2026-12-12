@@ -477,9 +477,17 @@ int main() {
     [](auto const& data) { return generated::case_string_view_section(data); });
   live_check("string_view scope", "{{#short_text}}[{{this}}|{{short_text}}]{{/short_text}}", view_data, empty_view_data,
     [](auto const& data) { return generated::case_string_view_scope(data); });
-  live_generated_check("string_ptr section", "[{}|PTR]", ptr_data,
+  live_check("string_ptr section", "{{#text_ptr}}[{{this}}|{{text_ptr}}]{{/text_ptr}}", ptr_data, empty_ptr_data,
     [](auto const& data) { return generated::case_string_ptr_section(data); });
-  live_generated_check("string_ptr empty section", "", empty_ptr_data,
+  live_expect_check("string_ptr section explicit",
+                    "{{#text_ptr}}[{{this}}|{{text_ptr}}]{{/text_ptr}}",
+                    "[{&quot;text_ptr&quot;:&quot;PTR&quot;}|PTR]",
+                    ptr_data,
+    [](auto const& data) { return generated::case_string_ptr_section(data); });
+  live_expect_check("string_ptr null section",
+                    "{{#text_ptr}}[{{this}}|{{text_ptr}}]{{/text_ptr}}",
+                    "",
+                    null_ptr_data,
     [](auto const& data) { return generated::case_string_ptr_section(data); });
   live_check("string control guard", "{{#items}}{{#name}}{{#break}}{{name}}{{/name}}X{{/items}}", d, d_empty,
     [](auto const& data) { return generated::case_string_control_guard(data); });
@@ -1185,13 +1193,15 @@ int main() {
              "{{items.size}}",
              d, d2,
     [](auto const& data) { return generated::case_size_container_items(data); });
-  live_generated_check("size cstring pointer",
-                       "3",
-                       ptr_data,
+  live_expect_check("size cstring pointer",
+                    "{{text_ptr.size}}",
+                    "3",
+                    ptr_data,
     [](auto const& data) { return generated::case_size_cstring_text_ptr(data); });
-  live_generated_check("size null cstring pointer",
-                       "0",
-                       null_ptr_data,
+  live_expect_check("size null cstring pointer",
+                    "{{text_ptr.size}}",
+                    "0",
+                    null_ptr_data,
     [](auto const& data) { return generated::case_size_cstring_text_ptr(data); });
 
   // --- partial スコープ: ループ内のグローバル partial は value→root の二段解決 ---
