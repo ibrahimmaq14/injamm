@@ -182,18 +182,54 @@ auto to_tie(
 namespace injamm::detail {
 
 /**
- * @brief glz::reflect<V> のインデックス I に対応するメンバ値へアクセスする
+ * @brief 明示的 glz::meta / glz::merge のインデックス I のメンバ値を取得する
  *
- * @details 明示的 glz::meta / glz::merge を持つ型は glz::get_member() を用い、
- *          pure reflection / bound_context は glz::to_tie() を用いる。
+ * @details メンバオブジェクトポインタは直接 `v.*elem` で参照し、`glz::get_member` の
+ *          不要なテンプレート実体化を避ける。merge_accessor やラムダ等は `glz::get_member` を呼ぶ。
+ */
+template <class U, std::size_t I>
+constexpr decltype(auto) glz_meta_member(U const& v) {
+  auto const& elem = glz::get<I>(glz::reflect<U>::values);
+  if constexpr (std::is_member_object_pointer_v<std::remove_cvref_t<decltype(elem)>>) {
+    return (v.*elem);
+  } else {
+    return glz::get_member(v, elem);
+  }
+}
+
+template <class U, std::size_t... I>
+constexpr auto glz_meta_to_tuple(U const& v, std::index_sequence<I...>) {
+  return glz::tuple<decltype(glz_meta_member<U, I>(v))...>{glz_meta_member<U, I>(v)...};
+}
+
+/**
+ * @brief glz::reflect<V> に対応するフィールド参照タプルを返す
+ *
+ * @details 明示的 glz::meta / glz::merge を持つ型は glz::reflect<U>::values 経由で
+ *          glz::tuple を構築し、pure reflection / bound_context は glz::to_tie() を返す。
+ *          V のみに依存する単一関数へ集約することで、呼び出し側（bytecode_exec 等）で
+ *          visitor F ごとに重複ラムダを展開しないようにする。
  *          bound_context 用の glz::to_tie オーバーロードより後に定義することで
  *          2-phase lookup で確実に解決させる。
+ */
+template <class V>
+constexpr decltype(auto) glz_to_fields(V const& v) {
+  using U = std::remove_cvref_t<V>;
+  if constexpr (has_explicit_glz_meta_v<U>) {
+    return glz_meta_to_tuple(v, std::make_index_sequence<static_cast<std::size_t>(glz::reflect<U>::size)>{});
+  } else {
+    return glz::to_tie(v);
+  }
+}
+
+/**
+ * @brief glz::reflect<V> のインデックス I に対応するメンバ値へアクセスする
  */
 template <std::size_t I, class V>
 constexpr decltype(auto) glz_get_field(V const& v) {
   using U = std::remove_cvref_t<V>;
   if constexpr (has_explicit_glz_meta_v<U>) {
-    return glz::get_member(v, glz::get<I>(glz::reflect<U>::values));
+    return glz_meta_member<U, I>(v);
   } else {
     return glz::get<I>(glz::to_tie(v));
   }

@@ -35,6 +35,14 @@
 #include "case_opt_enum_filter.hpp"
 #include "case_u64_enum_name_cmp.hpp"
 #include "case_string_ptr_ops.hpp"
+#include "case_string_ptr_section.hpp"
+#include "case_size_cstring_text_ptr.hpp"
+#include "case_glz_merge_fields.hpp"
+#include "case_zero_reflect_lit.hpp"
+#include "case_zero_reflect_unknown_emit.hpp"
+#include "case_zero_reflect_unknown_filter.hpp"
+#include "case_zero_reflect_section.hpp"
+#include "case_zero_reflect_size.hpp"
 
 struct CaseCmpRhsVecData {
   std::vector<std::string> items{"a", "b", "c"};
@@ -138,6 +146,28 @@ struct CaseGlzAliasData {
   std::string                   internal_alias = "ROOT_ALIAS";
   CaseGlzAliasSub               internal_nested{};
   std::vector<CaseGlzAliasItem> internal_items{{"i1"}, {"i2"}};
+};
+
+struct CaseMergeHead {
+  const char* title_ptr = "<H>";
+  int         code      = 10;
+};
+
+struct CaseMergeTail {
+  const char* note_ptr = "<T>";
+  std::string label    = "LBL";
+};
+
+/** @brief glz::merge で複数サブオブジェクト（各々 const char* 持ち）を平坦化した構造体 */
+struct CaseMergeData {
+  CaseMergeHead head{};
+  CaseMergeTail tail{};
+};
+
+struct CaseEmptyStruct {};
+
+struct CaseRawPtrNoMeta {
+  const char* text_ptr = "PTR";
 };
 
 template <>
@@ -279,6 +309,23 @@ struct glz::meta<CaseGlzAliasData> {
   static constexpr auto value = glz::object("alias", &CaseGlzAliasData::internal_alias,
                                             "nested", &CaseGlzAliasData::internal_nested,
                                             "items", &CaseGlzAliasData::internal_items);
+};
+
+template <>
+struct glz::meta<CaseMergeHead> {
+  static constexpr auto value = glz::object("title_ptr", &CaseMergeHead::title_ptr,
+                                            "code", &CaseMergeHead::code);
+};
+
+template <>
+struct glz::meta<CaseMergeTail> {
+  static constexpr auto value = glz::object("note_ptr", &CaseMergeTail::note_ptr,
+                                            "label", &CaseMergeTail::label);
+};
+
+template <>
+struct glz::meta<CaseMergeData> {
+  static constexpr auto value = glz::merge{&CaseMergeData::head, &CaseMergeData::tail};
 };
 
 namespace {
@@ -509,6 +556,86 @@ int run_binding_regression_checks() {
       "const char* nullptr across 3 backends",
       "|||0|F|E", ptr_null,
       [](auto const& data) { return generated::case_string_ptr_ops(data); });
+
+  // 15. glz::merge（複数サブオブジェクト平坦化＋各サブオブジェクトの const char*）の 3 バックエンド一致
+  CaseMergeData merge_normal{CaseMergeHead{"<H>", 10}, CaseMergeTail{"<t>", "LBL"}};
+  CaseMergeData merge_empty{CaseMergeHead{"", 0}, CaseMergeTail{"", ""}};
+  CaseMergeData merge_null{CaseMergeHead{nullptr, 7}, CaseMergeTail{nullptr, "X"}};
+  constexpr injamm::fixed_string merge_tmpl =
+      "{{title_ptr}}|{{{note_ptr}}}|{{title_ptr.size}}|{{note_ptr.size}}|"
+      "{{#if title_ptr}}T{{else}}F{{/if}}|{{#note_ptr}}[{{note_ptr | upper}}]{{else}}E{{/note_ptr}}|{{code}}|{{label}}";
+  live_check_3backends<merge_tmpl>(
+      "glz::merge flattened const char* fields across 3 backends",
+      "&lt;H&gt;|<t>|3|3|T|[&lt;T&gt;]|10|LBL", merge_normal,
+      [](auto const& data) { return generated::case_glz_merge_fields(data); });
+  live_check_3backends<merge_tmpl>(
+      "glz::merge empty const char* fields across 3 backends",
+      "||0|0|F|E|0|", merge_empty,
+      [](auto const& data) { return generated::case_glz_merge_fields(data); });
+  live_check_3backends<merge_tmpl>(
+      "glz::merge nullptr const char* fields across 3 backends",
+      "||0|0|F|E|7|X", merge_null,
+      [](auto const& data) { return generated::case_glz_merge_fields(data); });
+
+  // 16. reflect::size == 0 型（空構造体・glz::meta なし const char* 構造体）の VM / NTTP / AOT 検証
+  CaseEmptyStruct  empty_s{};
+  CaseRawPtrNoMeta raw_no_meta{"PTR"};
+  CaseRawPtrNoMeta raw_no_meta_empty{""};
+  CaseRawPtrNoMeta raw_no_meta_null{nullptr};
+
+  live_check_3backends<"plain">(
+      "empty struct literal across 3 backends", "plain", empty_s,
+      [](auto const& data) { return generated::case_zero_reflect_lit(data); });
+  live_check_3backends<"[{{loop.foo}}]">(
+      "empty struct unknown loop.foo emit across 3 backends", "[]", empty_s,
+      [](auto const& data) { return generated::case_zero_reflect_unknown_emit(data); });
+  live_check_error_3backends<"{{loop.foo | upper}}">(
+      "empty struct unknown loop.foo filter returns unknown_key across 3 backends",
+      injamm::error_code::unknown_key, empty_s,
+      [](auto const& data) { return generated::case_zero_reflect_unknown_filter(data); });
+  live_check_3backends<"{{#loop.foo}}X{{else}}Y{{/loop.foo}}|{{^loop.foo}}Z{{/loop.foo}}">(
+      "empty struct unknown loop.foo section and inverted across 3 backends", "Y|Z", empty_s,
+      [](auto const& data) { return generated::case_zero_reflect_section(data); });
+  live_check_error_3backends<"{{loop.foo.size}}">(
+      "empty struct unknown loop.foo.size returns unknown_key across 3 backends",
+      injamm::error_code::unknown_key, empty_s,
+      [](auto const& data) { return generated::case_zero_reflect_size(data); });
+
+  live_check_3backends<"plain">(
+      "no-meta const char* struct literal across 3 backends", "plain", raw_no_meta,
+      [](auto const& data) { return generated::case_zero_reflect_lit(data); });
+  live_check_3backends<"[{{loop.foo}}]">(
+      "no-meta const char* struct unknown loop.foo emit across 3 backends", "[]", raw_no_meta,
+      [](auto const& data) { return generated::case_zero_reflect_unknown_emit(data); });
+  live_check_error_3backends<"{{loop.foo | upper}}">(
+      "no-meta const char* struct unknown loop.foo filter returns unknown_key across 3 backends",
+      injamm::error_code::unknown_key, raw_no_meta,
+      [](auto const& data) { return generated::case_zero_reflect_unknown_filter(data); });
+  live_check_3backends<"{{#loop.foo}}X{{else}}Y{{/loop.foo}}|{{^loop.foo}}Z{{/loop.foo}}">(
+      "no-meta const char* struct unknown loop.foo section and inverted across 3 backends", "Y|Z", raw_no_meta,
+      [](auto const& data) { return generated::case_zero_reflect_section(data); });
+  live_check_error_3backends<"{{loop.foo.size}}">(
+      "no-meta const char* struct unknown loop.foo.size returns unknown_key across 3 backends",
+      injamm::error_code::unknown_key, raw_no_meta,
+      [](auto const& data) { return generated::case_zero_reflect_size(data); });
+
+  // glz::meta なしの const char* 構造体でも AOT 生成コードは直接メンバアクセスでセクション・.size・ops が動作する
+  live_generated_check("no-meta const char* AOT section", "[{}|PTR]", raw_no_meta,
+                       [](auto const& data) { return generated::case_string_ptr_section(data); });
+  live_generated_check("no-meta const char* AOT section empty", "", raw_no_meta_empty,
+                       [](auto const& data) { return generated::case_string_ptr_section(data); });
+  live_generated_check("no-meta const char* AOT section null", "", raw_no_meta_null,
+                       [](auto const& data) { return generated::case_string_ptr_section(data); });
+  live_generated_check("no-meta const char* AOT size", "3", raw_no_meta,
+                       [](auto const& data) { return generated::case_size_cstring_text_ptr(data); });
+  live_generated_check("no-meta const char* AOT size null", "0", raw_no_meta_null,
+                       [](auto const& data) { return generated::case_size_cstring_text_ptr(data); });
+  live_generated_check("no-meta const char* AOT ops", "PTR|PTR|PTR|3|T|", raw_no_meta,
+                       [](auto const& data) { return generated::case_string_ptr_ops(data); });
+  live_generated_check("no-meta const char* AOT ops empty", "|||0|F|E", raw_no_meta_empty,
+                       [](auto const& data) { return generated::case_string_ptr_ops(data); });
+  live_generated_check("no-meta const char* AOT ops null", "|||0|F|E", raw_no_meta_null,
+                       [](auto const& data) { return generated::case_string_ptr_ops(data); });
 
   return 0;
 }

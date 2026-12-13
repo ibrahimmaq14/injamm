@@ -284,6 +284,41 @@ struct BcRawPtrNoMeta {
   const char* text_ptr = "PTR";
 };
 
+struct BcMergeSubA {
+  const char* head_ptr = "H";
+  int         num      = 1;
+};
+
+struct BcMergeSubB {
+  const char* tail_ptr = "T";
+};
+
+struct BcMergePureSub {
+  std::string tag = "pure";
+};
+
+struct BcMergedData {
+  BcMergeSubA    a{};
+  BcMergeSubB    b{};
+  BcMergePureSub c{};
+};
+
+template <>
+struct glz::meta<BcMergeSubA> {
+  static constexpr auto value = glz::object("head_ptr", &BcMergeSubA::head_ptr,
+                                            "num", &BcMergeSubA::num);
+};
+
+template <>
+struct glz::meta<BcMergeSubB> {
+  static constexpr auto value = glz::object("tail_ptr", &BcMergeSubB::tail_ptr);
+};
+
+template <>
+struct glz::meta<BcMergedData> {
+  static constexpr auto value = glz::merge{&BcMergedData::a, &BcMergedData::b, &BcMergedData::c};
+};
+
 TEST_CASE("const char* member with glz::meta works in VM and NTTP", "[injamm][issue18][cstring]") {
   BcCstrMetaData d{"<hello>", "world"};
   BcCstrMetaData d_empty{"", ""};
@@ -349,24 +384,110 @@ TEST_CASE("glz::meta reordered, subset, and non-aggregate types resolve via glz:
   CHECK(*ct_na == "non-agg:7");
 }
 
-TEST_CASE("reflect size == 0 structs compile safely in VM", "[injamm][issue18][zero-reflect]") {
-  BcEmptyStruct empty{};
-  auto          lit_r = injamm::engine<BcEmptyStruct>("hello").render(empty);
-  REQUIRE(lit_r.has_value());
-  CHECK(*lit_r == "hello");
+TEST_CASE("glz::merge flattened sub-objects with const char* work in VM and NTTP", "[injamm][issue18][merge]") {
+  BcMergedData d{BcMergeSubA{"<A>", 12}, BcMergeSubB{"<b>"}, BcMergePureSub{"pure"}};
+  BcMergedData d_empty{BcMergeSubA{"", 0}, BcMergeSubB{""}, BcMergePureSub{""}};
+  BcMergedData d_null{BcMergeSubA{nullptr, 5}, BcMergeSubB{nullptr}, BcMergePureSub{"p"}};
 
-  auto miss_r = injamm::engine<BcEmptyStruct>("{{missing}}").render(empty);
-  REQUIRE(!miss_r.has_value());
-  CHECK(miss_r.error().ec == injamm::error_code::unknown_key);
+  constexpr injamm::fixed_string tmpl =
+      "{{head_ptr}}|{{{tail_ptr}}}|{{head_ptr.size}}|{{tail_ptr.size}}|"
+      "{{#if head_ptr}}T{{else}}F{{/if}}|{{#tail_ptr}}[{{tail_ptr | upper}}]{{else}}E{{/tail_ptr}}|"
+      "{{num}}|{{tag}}";
+
+  auto vm1 = injamm::engine<BcMergedData>(std::string_view{tmpl.data, tmpl.size()}).render(d);
+  auto ct1 = injamm::render<tmpl>(d);
+  REQUIRE(vm1.has_value());
+  REQUIRE(ct1.has_value());
+  CHECK(*vm1 == "&lt;A&gt;|<b>|3|3|T|[&lt;B&gt;]|12|pure");
+  CHECK(*ct1 == *vm1);
+
+  auto vm2 = injamm::engine<BcMergedData>(std::string_view{tmpl.data, tmpl.size()}).render(d_empty);
+  auto ct2 = injamm::render<tmpl>(d_empty);
+  REQUIRE(vm2.has_value());
+  REQUIRE(ct2.has_value());
+  CHECK(*vm2 == "||0|0|F|E|0|");
+  CHECK(*ct2 == *vm2);
+
+  auto vm3 = injamm::engine<BcMergedData>(std::string_view{tmpl.data, tmpl.size()}).render(d_null);
+  auto ct3 = injamm::render<tmpl>(d_null);
+  REQUIRE(vm3.has_value());
+  REQUIRE(ct3.has_value());
+  CHECK(*vm3 == "||0|0|F|E|5|p");
+  CHECK(*ct3 == *vm3);
+
+  // ct_exec 直線パスでも glz::merge の複数サブオブジェクトが解決される
+  constexpr injamm::fixed_string straight = "{{head_ptr}}:{{tail_ptr}}:{{tag}}";
+  auto                           ct_s     = injamm::render<straight>(d);
+  REQUIRE(ct_s.has_value());
+  CHECK(*ct_s == "&lt;A&gt;:&lt;b&gt;:pure");
+
+  // 存在しないキーは VM / NTTP とも unknown_key
+  auto vm_miss = injamm::engine<BcMergedData>("{{missing}}").render(d);
+  auto ct_miss = injamm::render<"{{missing}}">(d);
+  REQUIRE(!vm_miss.has_value());
+  REQUIRE(!ct_miss.has_value());
+  CHECK(vm_miss.error().ec == injamm::error_code::unknown_key);
+  CHECK(ct_miss.error().ec == injamm::error_code::unknown_key);
+}
+
+TEST_CASE("reflect size == 0 structs compile safely in VM and NTTP", "[injamm][issue18][zero-reflect]") {
+  BcEmptyStruct empty{};
+  auto          vm_lit = injamm::engine<BcEmptyStruct>("hello").render(empty);
+  auto          ct_lit = injamm::render<"hello">(empty);
+  REQUIRE(vm_lit.has_value());
+  REQUIRE(ct_lit.has_value());
+  CHECK(*vm_lit == "hello");
+  CHECK(*ct_lit == "hello");
+
+  auto vm_miss = injamm::engine<BcEmptyStruct>("{{missing}}").render(empty);
+  auto ct_miss = injamm::render<"{{missing}}">(empty);
+  REQUIRE(!vm_miss.has_value());
+  REQUIRE(!ct_miss.has_value());
+  CHECK(vm_miss.error().ec == injamm::error_code::unknown_key);
+  CHECK(ct_miss.error().ec == injamm::error_code::unknown_key);
+
+  auto vm_sec = injamm::engine<BcEmptyStruct>("{{#missing}}X{{else}}Y{{/missing}}|{{^missing}}Z{{/missing}}").render(empty);
+  auto ct_sec = injamm::render<"{{#missing}}X{{else}}Y{{/missing}}|{{^missing}}Z{{/missing}}">(empty);
+  REQUIRE(vm_sec.has_value());
+  REQUIRE(ct_sec.has_value());
+  CHECK(*vm_sec == "Y|Z");
+  CHECK(*ct_sec == "Y|Z");
+
+  auto vm_sz = injamm::engine<BcEmptyStruct>("{{missing.size}}").render(empty);
+  auto ct_sz = injamm::render<"{{missing.size}}">(empty);
+  REQUIRE(!vm_sz.has_value());
+  REQUIRE(!ct_sz.has_value());
+  CHECK(vm_sz.error().ec == injamm::error_code::unknown_key);
+  CHECK(ct_sz.error().ec == injamm::error_code::unknown_key);
 
   // glz::meta なしの const char* 構造体（C++23 Glaze pure reflection では reflect::size == 0）も
-  // コンパイルエラー（static_assert）にならず安全に動作する
+  // VM / NTTP ともコンパイルエラーにならず安全に動作する
   BcRawPtrNoMeta raw_no_meta{};
-  auto           lit_raw = injamm::engine<BcRawPtrNoMeta>("plain").render(raw_no_meta);
-  REQUIRE(lit_raw.has_value());
-  CHECK(*lit_raw == "plain");
+  auto           vm_raw_lit = injamm::engine<BcRawPtrNoMeta>("plain").render(raw_no_meta);
+  auto           ct_raw_lit = injamm::render<"plain">(raw_no_meta);
+  REQUIRE(vm_raw_lit.has_value());
+  REQUIRE(ct_raw_lit.has_value());
+  CHECK(*vm_raw_lit == "plain");
+  CHECK(*ct_raw_lit == "plain");
 
-  auto sec_raw = injamm::engine<BcRawPtrNoMeta>("{{#text_ptr}}X{{else}}Y{{/text_ptr}}").render(raw_no_meta);
-  REQUIRE(sec_raw.has_value());
-  CHECK(*sec_raw == "Y");
+  auto vm_raw_key = injamm::engine<BcRawPtrNoMeta>("{{text_ptr}}").render(raw_no_meta);
+  auto ct_raw_key = injamm::render<"{{text_ptr}}">(raw_no_meta);
+  REQUIRE(!vm_raw_key.has_value());
+  REQUIRE(!ct_raw_key.has_value());
+  CHECK(vm_raw_key.error().ec == injamm::error_code::unknown_key);
+  CHECK(ct_raw_key.error().ec == injamm::error_code::unknown_key);
+
+  auto vm_raw_sec = injamm::engine<BcRawPtrNoMeta>("{{#text_ptr}}X{{else}}Y{{/text_ptr}}|{{^text_ptr}}Z{{/text_ptr}}").render(raw_no_meta);
+  auto ct_raw_sec = injamm::render<"{{#text_ptr}}X{{else}}Y{{/text_ptr}}|{{^text_ptr}}Z{{/text_ptr}}">(raw_no_meta);
+  REQUIRE(vm_raw_sec.has_value());
+  REQUIRE(ct_raw_sec.has_value());
+  CHECK(*vm_raw_sec == "Y|Z");
+  CHECK(*ct_raw_sec == "Y|Z");
+
+  auto vm_raw_sz = injamm::engine<BcRawPtrNoMeta>("{{text_ptr.size}}").render(raw_no_meta);
+  auto ct_raw_sz = injamm::render<"{{text_ptr.size}}">(raw_no_meta);
+  REQUIRE(!vm_raw_sz.has_value());
+  REQUIRE(!ct_raw_sz.has_value());
+  CHECK(vm_raw_sz.error().ec == injamm::error_code::unknown_key);
+  CHECK(ct_raw_sz.error().ec == injamm::error_code::unknown_key);
 }

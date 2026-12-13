@@ -804,6 +804,13 @@ if(BUILD_UTIL)
       "{{#if u64_enum == \"max\"}}A{{else}}a{{/if}}{{#if u64_enum != \"near_max\"}}B{{else}}b{{/if}}{{#if u64_enum == max_name}}C{{else}}c{{/if}}{{#if u64_zero < \"max\"}}D{{else}}d{{/if}}")
     add_codegen_case(string_ptr_ops
       "{{text_ptr}}|{{{text_ptr}}}|{{text_ptr | upper}}|{{text_ptr.size}}|{{#if text_ptr}}T{{else}}F{{/if}}|{{^text_ptr}}E{{/text_ptr}}")
+    add_codegen_case(glz_merge_fields
+      "{{title_ptr}}|{{{note_ptr}}}|{{title_ptr.size}}|{{note_ptr.size}}|{{#if title_ptr}}T{{else}}F{{/if}}|{{#note_ptr}}[{{note_ptr | upper}}]{{else}}E{{/note_ptr}}|{{code}}|{{label}}")
+    add_codegen_case(zero_reflect_lit "plain")
+    add_codegen_case(zero_reflect_unknown_emit "[{{loop.foo}}]")
+    add_codegen_case(zero_reflect_unknown_filter "{{loop.foo | upper}}")
+    add_codegen_case(zero_reflect_section "{{#loop.foo}}X{{else}}Y{{/loop.foo}}|{{^loop.foo}}Z{{/loop.foo}}")
+    add_codegen_case(zero_reflect_size "{{loop.foo.size}}")
     # partial の通常ケースはスコープごとに個別名前空間へ生成し、
     # test_codegen_live_partials.cpp で VM と比較する。
     function(add_codegen_case_partial name tmpl)
