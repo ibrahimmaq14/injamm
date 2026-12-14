@@ -215,6 +215,25 @@ if(BUILD_TEST)
     endif()
 
     add_test(NAME injamm_tests COMMAND injamm_tests)
+
+    # Issue #18（glz::meta / glz::merge / const char* / reflect::size==0 / 遅延評価）の
+    # テスト群は新規 engine<T> 実体化が多く、単一の injamm_tests へ同梱すると
+    # GCC ASan の x86_64 small code model (2GB R_X86_64_PC32) 上限を超過するため、
+    # 独立実行ファイルへ分離する。
+    add_executable(injamm_meta_tests
+      tests/test_injamm_meta.cpp
+    )
+    if(_need_custom_main)
+      target_sources(injamm_meta_tests PRIVATE tests/em_catch2_main.cpp)
+    endif()
+    target_link_libraries(injamm_meta_tests PRIVATE injamm ${_catch2_targets})
+    target_include_directories(injamm_meta_tests PRIVATE include)
+    target_compile_features(injamm_meta_tests PRIVATE cxx_std_23)
+    if(EMSCRIPTEN)
+      target_compile_options(injamm_meta_tests PRIVATE "-sNO_DISABLE_EXCEPTION_CATCHING")
+      target_link_options(injamm_meta_tests PRIVATE "-sALLOW_MEMORY_GROWTH=1")
+    endif()
+    add_test(NAME injamm_meta_tests COMMAND injamm_meta_tests)
   endif()
 endif()
 
