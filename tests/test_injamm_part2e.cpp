@@ -15,6 +15,7 @@
 #include <set>
 #include <span>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -490,4 +491,146 @@ TEST_CASE("reflect size == 0 structs compile safely in VM and NTTP", "[injamm][i
   REQUIRE(!ct_raw_sz.has_value());
   CHECK(vm_raw_sz.error().ec == injamm::error_code::unknown_key);
   CHECK(ct_raw_sz.error().ec == injamm::error_code::unknown_key);
+}
+
+struct BcLazyCallableMetaData {
+  std::string first          = "ok";
+  mutable int computed_calls = 0;
+};
+
+template <>
+struct glz::meta<BcLazyCallableMetaData> {
+  static constexpr auto value = glz::object(
+      "first", &BcLazyCallableMetaData::first,
+      "computed", [](BcLazyCallableMetaData const& d) -> int {
+        ++d.computed_calls;
+        return 123;
+      },
+      "exploding", [](BcLazyCallableMetaData const&) -> int {
+        throw std::runtime_error("unused getter must not be evaluated");
+      });
+};
+
+struct BcLazyOuterData {
+  BcLazyCallableMetaData inner{};
+};
+
+struct BcLazyMergeSubA {
+  std::string first = "merged_ok";
+};
+
+template <>
+struct glz::meta<BcLazyMergeSubA> {
+  static constexpr auto value = glz::object("first", &BcLazyMergeSubA::first);
+};
+
+struct BcLazyMergeSubB {
+  mutable int getter_calls = 0;
+};
+
+template <>
+struct glz::meta<BcLazyMergeSubB> {
+  static constexpr auto value = glz::object(
+      "lazy_val", [](BcLazyMergeSubB const& b) -> int {
+        ++b.getter_calls;
+        return 77;
+      },
+      "boom", [](BcLazyMergeSubB const&) -> int {
+        throw std::runtime_error("unused merge getter must not be evaluated");
+      });
+};
+
+struct BcLazyMergedData {
+  BcLazyMergeSubA a{};
+  BcLazyMergeSubB b{};
+};
+
+template <>
+struct glz::meta<BcLazyMergedData> {
+  static constexpr auto value = glz::merge{&BcLazyMergedData::a, &BcLazyMergedData::b};
+};
+
+TEST_CASE("glz::meta and glz::merge evaluate fields lazily without touching unused callables", "[injamm][issue18][lazy]") {
+  // 1. {{first}} のみ描画時は未使用 computed getter / 例外送出 getter を評価しない（VM / NTTP）
+  {
+    BcLazyCallableMetaData d{};
+    auto vm_first = injamm::engine<BcLazyCallableMetaData>("{{first}}").render(d);
+    REQUIRE(vm_first.has_value());
+    CHECK(*vm_first == "ok");
+    CHECK(d.computed_calls == 0);
+
+    auto ct_first = injamm::render<"{{first}}">(d);
+    REQUIRE(ct_first.has_value());
+    CHECK(*ct_first == "ok");
+    CHECK(d.computed_calls == 0);
+
+    // 実際に {{computed}} を参照したときだけ 1 回評価され、exploding は依然評価されない
+    auto vm_comp = injamm::engine<BcLazyCallableMetaData>("{{computed}}").render(d);
+    REQUIRE(vm_comp.has_value());
+    CHECK(*vm_comp == "123");
+    CHECK(d.computed_calls == 1);
+
+    auto ct_comp = injamm::render<"{{computed}}">(d);
+    REQUIRE(ct_comp.has_value());
+    CHECK(*ct_comp == "123");
+    CHECK(d.computed_calls == 2);
+
+    // 未知キー（線形フォールバック経路）でも未使用 getter を評価しない
+    auto vm_miss = injamm::engine<BcLazyCallableMetaData>("{{missing}}").render(d);
+    REQUIRE(!vm_miss.has_value());
+    CHECK(vm_miss.error().ec == injamm::error_code::unknown_key);
+    CHECK(d.computed_calls == 2);
+  }
+
+  // 2. glz::merge で片側サブオブジェクトのフィールドのみ描画時、他側サブオブジェクトの callable を評価しない
+  {
+    BcLazyMergedData m{};
+    auto vm_first = injamm::engine<BcLazyMergedData>("{{first}}").render(m);
+    REQUIRE(vm_first.has_value());
+    CHECK(*vm_first == "merged_ok");
+    CHECK(m.b.getter_calls == 0);
+
+    auto ct_first = injamm::render<"{{first}}">(m);
+    REQUIRE(ct_first.has_value());
+    CHECK(*ct_first == "merged_ok");
+    CHECK(m.b.getter_calls == 0);
+
+    auto vm_lazy = injamm::engine<BcLazyMergedData>("{{lazy_val}}").render(m);
+    REQUIRE(vm_lazy.has_value());
+    CHECK(*vm_lazy == "77");
+    CHECK(m.b.getter_calls == 1);
+
+    auto ct_lazy = injamm::render<"{{lazy_val}}">(m);
+    REQUIRE(ct_lazy.has_value());
+    CHECK(*ct_lazy == "77");
+    CHECK(m.b.getter_calls == 2);
+  }
+
+  // 3. ネストパス・構造体セクション slice でも除外フィールドの getter を評価しない
+  {
+    BcLazyOuterData o{};
+    auto vm_nested = injamm::engine<BcLazyOuterData>("{{inner.first}}").render(o);
+    REQUIRE(vm_nested.has_value());
+    CHECK(*vm_nested == "ok");
+    CHECK(o.inner.computed_calls == 0);
+
+    auto vm_take = injamm::engine<BcLazyOuterData>("{{#inner | take(1)}}{{this}}{{/inner}}").render(o);
+    REQUIRE(vm_take.has_value());
+    CHECK(*vm_take == "ok");
+    CHECK(o.inner.computed_calls == 0);
+  }
+
+  // 4. 先頭（インデックス 0）自体が callable の場合も未知キーでは評価されない
+  {
+    BcLazyMergeSubB sub{};
+    auto vm_miss = injamm::engine<BcLazyMergeSubB>("{{missing}}").render(sub);
+    REQUIRE(!vm_miss.has_value());
+    CHECK(vm_miss.error().ec == injamm::error_code::unknown_key);
+    CHECK(sub.getter_calls == 0);
+
+    auto vm_ok = injamm::engine<BcLazyMergeSubB>("{{lazy_val}}").render(sub);
+    REQUIRE(vm_ok.has_value());
+    CHECK(*vm_ok == "77");
+    CHECK(sub.getter_calls == 1);
+  }
 }

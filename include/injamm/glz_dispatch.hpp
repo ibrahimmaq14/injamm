@@ -197,29 +197,45 @@ constexpr decltype(auto) glz_meta_member(U const& v) {
   }
 }
 
-template <class U, std::size_t... I>
-constexpr auto glz_meta_to_tuple(U const& v, std::index_sequence<I...>) {
-  return glz::tuple<decltype(glz_meta_member<U, I>(v))...>{glz_meta_member<U, I>(v)...};
-}
+template <class U>
+struct glz_lazy_fields {
+  U const& ref;
+};
 
 /**
- * @brief glz::reflect<V> に対応するフィールド参照タプルを返す
+ * @brief glz::reflect<V> のフィールド参照準備（遅延アクセス対応）
  *
- * @details 明示的 glz::meta / glz::merge を持つ型は glz::reflect<U>::values 経由で
- *          glz::tuple を構築し、pure reflection / bound_context は glz::to_tie() を返す。
- *          V のみに依存する単一関数へ集約することで、呼び出し側（bytecode_exec 等）で
- *          visitor F ごとに重複ラムダを展開しないようにする。
+ * @details pure reflection / bound_context は glz::to_tie() を 1 回だけ構築し、
+ *          明示的 glz::meta / glz::merge は対象への参照のみを保持する glz_lazy_fields<U> を返す。
+ *          インデックス確定前に全 glz::reflect<U>::values を評価すると未使用の callable metadata
+ *          や glz::merge accessor が実行されてしまうため、明示的メタ型は glz_field_at<I>() 呼び出し時に
+ *          該当インデックスのみを遅延評価する。
+ *          V のみに依存する非ローカル関数へ集約することで、呼び出し側（bytecode_exec 等）で
+ *          visitor F ごとに重複ラムダ型を展開しないようにする。
  *          bound_context 用の glz::to_tie オーバーロードより後に定義することで
  *          2-phase lookup で確実に解決させる。
  */
 template <class V>
-constexpr decltype(auto) glz_to_fields(V const& v) {
+constexpr decltype(auto) glz_prepare_fields(V const& v) {
   using U = std::remove_cvref_t<V>;
   if constexpr (has_explicit_glz_meta_v<U>) {
-    return glz_meta_to_tuple(v, std::make_index_sequence<static_cast<std::size_t>(glz::reflect<U>::size)>{});
+    return glz_lazy_fields<U>{v};
   } else {
     return glz::to_tie(v);
   }
+}
+
+/**
+ * @brief glz_prepare_fields(v) の結果からインデックス I のメンバ値を遅延取得する
+ */
+template <std::size_t I, class U>
+constexpr decltype(auto) glz_field_at(glz_lazy_fields<U> const& fields) {
+  return glz_meta_member<U, I>(fields.ref);
+}
+
+template <std::size_t I, class Tuple>
+constexpr decltype(auto) glz_field_at(Tuple const& fields) {
+  return glz::get<I>(fields);
 }
 
 /**
