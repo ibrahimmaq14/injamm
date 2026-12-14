@@ -18,7 +18,10 @@ struct Data {
   std::string title;
 };
 
-// メタデータの定義はなくてもよいです
+// アグリゲート型ではメタデータの定義は省略可能です。
+// ※ const char* / char* メンバを含む構造体や非アグリゲート型を VM / NTTP で
+//   使用する場合は、C++23 の Glaze pure reflection が対象外となるため
+//   glz::meta<T> の特殊化が必要です。
 template <> struct glz::meta<User> {
   static constexpr auto value = glz::object("name", &User::name, "age", &User::age, "active", &User::active);
 };
@@ -67,10 +70,10 @@ auto r = bc.render(User{"Alice", 30});
 // r == "Alice: 30"
 ```
 
-### 1.4 コンテナのサイズ (`{{field.size}}`)
+### 1.4 コンテナ・文字列のサイズ (`{{field.size}}`)
 
-ベクトル・マップ・セットなどコンテキストフィールドの要素数を出力します。`std::size_t` として出力されるため、数値フィルターとの組み合わせも可能です。
-`std::forward_list` 等の `size()` を持たない iterable も begin()/end() の走査で要素数を数えます。
+ベクトル・マップ・セットの要素数、または `std::string` / `std::string_view` / `const char*`（`nullptr` は `0`）のバイト長を出力します。`std::size_t` として出力されるため、数値フィルターとの組み合わせも可能です。
+`std::forward_list` 等の `size()` を持たない iterable も begin()/end() の走査で要素数を数えます（`std::optional` は値あり `1` / なし `0`）。
 
 ```cpp
 struct Data {

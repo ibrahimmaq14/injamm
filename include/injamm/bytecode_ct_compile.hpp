@@ -328,7 +328,7 @@ consteval bool ct_root_path_exists(std::string_view path) {
       bool found = false;
       (([&] {
          if (static_cast<std::size_t>(idx) != I || found) return;
-         using FT = std::remove_cvref_t<decltype(glz::get<I>(glz::to_tie(std::declval<V const&>())))>;
+         using FT = glz_field_t<V, I>;
          if constexpr (ct_glz_reflectable<FT>) {
            found = ct_root_path_exists<FT>(path.substr(dot + 1));
          }
@@ -397,7 +397,7 @@ constexpr ct_parsed_template<N> resolve_field_indices(ct_parsed_template<N> tmpl
             [&]<std::size_t... I>(std::index_sequence<I...>) {
               (([&] {
                  if (static_cast<std::size_t>(lhs_idx) != I) return;
-                 using FT = std::remove_cvref_t<decltype(glz::get<I>(glz::to_tie(std::declval<T const&>())))>;
+                 using FT = glz_field_t<T, I>;
                  if constexpr (std::is_enum_v<FT>) {
                    lhs_is_enum = true;
 #ifndef INJAMM_NO_ENUM_REGISTRY

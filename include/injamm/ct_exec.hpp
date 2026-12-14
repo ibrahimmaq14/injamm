@@ -160,8 +160,7 @@ void ct_emit_var(T const& value, std::string& out, bool raw) {
       [&](auto const& field) { bc_executor<T>::emit_value_static(out, field, raw); });
   } else {
     constexpr std::size_t field_index = static_cast<std::size_t>(ref.field_index);
-    auto                  tied        = glz::to_tie(value);
-    auto const&           field       = glz::get<field_index>(tied);
+    auto const&           field       = glz_get_field<field_index>(value);
     bc_executor<T>::emit_value_static(out, field, raw);
   }
 }

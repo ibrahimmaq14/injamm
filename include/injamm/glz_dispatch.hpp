@@ -57,6 +57,19 @@ concept ct_glz_reflectable = requires {
   glz::reflect<T>::size;
 } && !is_std_map_like_v<T>;
 
+/**
+ * @brief 明示的 glz::meta / glz::merge を持つ型かどうかを判定する
+ *
+ * @details glaze_object_t / glaze_merge_t は glz::reflect<T>::values と
+ *          glz::get_member() 経由でメンバアクセスを行う必要がある。
+ *          glz::to_tie() はアグリゲートの構造化束縛（pure reflection）に依存するため、
+ *          const char* メンバを持つ型・非アグリゲート型・glz::meta で順序変更や
+ *          部分公開を行った型では glz::reflect<T> と一致しない。
+ */
+template <class T>
+inline constexpr bool has_explicit_glz_meta_v =
+    glz::glaze_object_t<std::remove_cvref_t<T>> || glz::glaze_merge_t<std::remove_cvref_t<T>>;
+
 // -- bind() 用コンテナ直接バインド型 --
 
 /**
@@ -165,3 +178,83 @@ auto to_tie(
 }
 
 } // namespace glz
+
+namespace injamm::detail {
+
+/**
+ * @brief 明示的 glz::meta / glz::merge のインデックス I のメンバ値を取得する
+ *
+ * @details メンバオブジェクトポインタは直接 `v.*elem` で参照し、`glz::get_member` の
+ *          不要なテンプレート実体化を避ける。merge_accessor やラムダ等は `glz::get_member` を呼ぶ。
+ */
+template <class U, std::size_t I>
+constexpr decltype(auto) glz_meta_member(U const& v) {
+  auto const& elem = glz::get<I>(glz::reflect<U>::values);
+  if constexpr (std::is_member_object_pointer_v<std::remove_cvref_t<decltype(elem)>>) {
+    return (v.*elem);
+  } else {
+    return glz::get_member(v, elem);
+  }
+}
+
+template <class U>
+struct glz_lazy_fields {
+  U const& ref;
+};
+
+/**
+ * @brief glz::reflect<V> のフィールド参照準備（遅延アクセス対応）
+ *
+ * @details pure reflection / bound_context は glz::to_tie() を 1 回だけ構築し、
+ *          明示的 glz::meta / glz::merge は対象への参照のみを保持する glz_lazy_fields<U> を返す。
+ *          インデックス確定前に全 glz::reflect<U>::values を評価すると未使用の callable metadata
+ *          や glz::merge accessor が実行されてしまうため、明示的メタ型は glz_field_at<I>() 呼び出し時に
+ *          該当インデックスのみを遅延評価する。
+ *          V のみに依存する非ローカル関数へ集約することで、呼び出し側（bytecode_exec 等）で
+ *          visitor F ごとに重複ラムダ型を展開しないようにする。
+ *          bound_context 用の glz::to_tie オーバーロードより後に定義することで
+ *          2-phase lookup で確実に解決させる。
+ */
+template <class V>
+constexpr decltype(auto) glz_prepare_fields(V const& v) {
+  using U = std::remove_cvref_t<V>;
+  if constexpr (has_explicit_glz_meta_v<U>) {
+    return glz_lazy_fields<U>{v};
+  } else {
+    return glz::to_tie(v);
+  }
+}
+
+/**
+ * @brief glz_prepare_fields(v) の結果からインデックス I のメンバ値を遅延取得する
+ */
+template <std::size_t I, class U>
+constexpr decltype(auto) glz_field_at(glz_lazy_fields<U> const& fields) {
+  return glz_meta_member<U, I>(fields.ref);
+}
+
+template <std::size_t I, class Tuple>
+constexpr decltype(auto) glz_field_at(Tuple const& fields) {
+  return glz::get<I>(fields);
+}
+
+/**
+ * @brief glz::reflect<V> のインデックス I に対応するメンバ値へアクセスする
+ */
+template <std::size_t I, class V>
+constexpr decltype(auto) glz_get_field(V const& v) {
+  using U = std::remove_cvref_t<V>;
+  if constexpr (has_explicit_glz_meta_v<U>) {
+    return glz_meta_member<U, I>(v);
+  } else {
+    return glz::get<I>(glz::to_tie(v));
+  }
+}
+
+/**
+ * @brief glz::reflect<V> のインデックス I に対応するメンバの cvref 除去済み型
+ */
+template <class V, std::size_t I>
+using glz_field_t = std::remove_cvref_t<decltype(glz_get_field<I>(std::declval<V const&>()))>;
+
+} // namespace injamm::detail
