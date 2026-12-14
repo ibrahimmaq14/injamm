@@ -175,7 +175,25 @@ if(BUILD_TEST)
   if(NOT CMAKE_SYSTEM_NAME STREQUAL "WASI")
     # test_injamm*.cpp は 1 TU のコンパイラメモリが大きく（GCC -O0 で 15GB 超）、
     # 16GB の CI ランナーで OOM するため、後半を複数 TU に分割する（fixture は共有ヘッダへ）。
-    add_executable(injamm_tests
+    # さらに単一バイナリへ全 TU をリンクすると GCC ASan (-O0) で x86_64 small code model
+    # (2GB R_X86_64_PC32) 上限を超過するため、ランタイム系・NTTP 系・メタ系で実行ファイルを分割する。
+    function(injamm_add_catch2_test target_name)
+      add_executable(${target_name} ${ARGN})
+      if(_need_custom_main)
+        target_sources(${target_name} PRIVATE tests/em_catch2_main.cpp)
+      endif()
+      target_link_libraries(${target_name} PRIVATE injamm ${_catch2_targets})
+      target_include_directories(${target_name} PRIVATE include)
+      target_compile_features(${target_name} PRIVATE cxx_std_23)
+      if(EMSCRIPTEN)
+        target_compile_options(${target_name} PRIVATE "-sNO_DISABLE_EXCEPTION_CATCHING")
+        # テストバイナリのヒープ使用量が既定 INITIAL_HEAP (16MB) を超え起動直後に Aborted(OOM) になるため、メモリ成長を許可する。
+        target_link_options(${target_name} PRIVATE "-sALLOW_MEMORY_GROWTH=1")
+      endif()
+      add_test(NAME ${target_name} COMMAND ${target_name})
+    endfunction()
+
+    injamm_add_catch2_test(injamm_tests
       tests/test_injamm.cpp
       tests/test_injamm_part2a.cpp
       tests/test_injamm_part2b.cpp
@@ -183,57 +201,32 @@ if(BUILD_TEST)
       tests/test_injamm_part2d.cpp
       tests/test_injamm_part2e.cpp
       tests/test_injamm_part2f.cpp
-      tests/test_injamm_ct.cpp
-      tests/test_injamm_ct_part2a.cpp
-      tests/test_injamm_ct_part2b.cpp
       tests/test_injamm_ja.cpp
-      tests/test_ct_overload.cpp
-      tests/test_ct_exec_crosscheck.cpp
       tests/test_injamm_tla_counterexample.cpp
       tests/test_noexcept.cpp
     )
-    if(_need_custom_main)
-      target_sources(injamm_tests PRIVATE tests/em_catch2_main.cpp)
-    endif()
-    target_link_libraries(injamm_tests PRIVATE injamm ${_catch2_targets})
-    target_include_directories(injamm_tests PRIVATE include)
-    target_compile_features(injamm_tests PRIVATE cxx_std_23)
-    if(EMSCRIPTEN)
-      target_compile_options(injamm_tests PRIVATE "-sNO_DISABLE_EXCEPTION_CATCHING")
-      # テストバイナリのヒープ使用量が既定 INITIAL_HEAP (16MB) を超え起動直後に Aborted(OOM) になるため、メモリ成長を許可する。
-      target_link_options(injamm_tests PRIVATE "-sALLOW_MEMORY_GROWTH=1")
-    endif()
+
+    injamm_add_catch2_test(injamm_ct_tests
+      tests/test_injamm_ct.cpp
+      tests/test_injamm_ct_part2a.cpp
+      tests/test_injamm_ct_part2b.cpp
+      tests/test_ct_overload.cpp
+      tests/test_ct_exec_crosscheck.cpp
+    )
 
     # Optional: FrozenString NTTP tests (frozenchars header-only library)
     # Clang 互換性問題があるため非 GCC コンパイラではスキップ
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
       find_package(frozenchars CONFIG QUIET)
       if(frozenchars_FOUND)
-        target_link_libraries(injamm_tests PRIVATE frozenchars::frozenchars)
-        target_compile_definitions(injamm_tests PRIVATE INJAMM_HAS_FROZENCHARS=1)
+        target_link_libraries(injamm_ct_tests PRIVATE frozenchars::frozenchars)
+        target_compile_definitions(injamm_ct_tests PRIVATE INJAMM_HAS_FROZENCHARS=1)
       endif()
     endif()
 
-    add_test(NAME injamm_tests COMMAND injamm_tests)
-
-    # Issue #18（glz::meta / glz::merge / const char* / reflect::size==0 / 遅延評価）の
-    # テスト群は新規 engine<T> 実体化が多く、単一の injamm_tests へ同梱すると
-    # GCC ASan の x86_64 small code model (2GB R_X86_64_PC32) 上限を超過するため、
-    # 独立実行ファイルへ分離する。
-    add_executable(injamm_meta_tests
+    injamm_add_catch2_test(injamm_meta_tests
       tests/test_injamm_meta.cpp
     )
-    if(_need_custom_main)
-      target_sources(injamm_meta_tests PRIVATE tests/em_catch2_main.cpp)
-    endif()
-    target_link_libraries(injamm_meta_tests PRIVATE injamm ${_catch2_targets})
-    target_include_directories(injamm_meta_tests PRIVATE include)
-    target_compile_features(injamm_meta_tests PRIVATE cxx_std_23)
-    if(EMSCRIPTEN)
-      target_compile_options(injamm_meta_tests PRIVATE "-sNO_DISABLE_EXCEPTION_CATCHING")
-      target_link_options(injamm_meta_tests PRIVATE "-sALLOW_MEMORY_GROWTH=1")
-    endif()
-    add_test(NAME injamm_meta_tests COMMAND injamm_meta_tests)
   endif()
 endif()
 
