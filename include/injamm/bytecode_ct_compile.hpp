@@ -1102,8 +1102,20 @@ consteval void compile_chunk_range(ct_bytecode_builder<N>& b,
         }
         b.bc.var_refs[vridx].is_explicit_root = lhs_root;
       };
+      bool const has_filters = (chunks.filter_order_count[i] > 0);
       if (has_logic) {
         b.emit(logic_op, 0, logic_lhs, logic_rhs);
+      } else if (has_filters) {
+        /** if 条件にフィルタがある場合は、VM (compile_if) と同じく
+         *  resolve_filtered → filter_* → emit_if_filtered で判定する。 */
+        auto vridx = b.add_var_ref({lhs_key.data(), lhs_key.size()}, field_idx, lhs_root_fb);
+        mark_lhs_size(vridx);
+        auto const filter_count = static_cast<std::uint32_t>(chunks.filter_count[i] + chunks.int_filter_count[i] +
+                                                             chunks.float_filter_count[i]);
+        b.emit(bc_opcode::resolve_filtered, filter_count, vridx);
+        emit_filter_chain(i);
+        if_instr = b.current_offset();
+        b.emit(bc_opcode::emit_if_filtered, 0, vridx);
       } else if (effective_flags != 0 && chunks.int_filter_count[i] > 0) {
         /** 比較演算子が解決済み（enum 文字列→int 変換済み / 整数リテラル）: emit_if_cmp を発行 */
         auto cmp_op = static_cast<bc_opcode>(effective_flags);

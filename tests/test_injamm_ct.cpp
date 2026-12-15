@@ -1553,6 +1553,32 @@ TEST_CASE("ct_if_filter_chain", "[injamm][ct]") {
   REQUIRE(*r == "yes");
 }
 
+TEST_CASE("ct_if_filter_false_when_raw_lhs_is_truthy", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if age | eq(25)}}yes{{else}}no{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 26});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "no");
+
+  auto constexpr tmpl_neg = injamm::fixed_string("{{#if age | is_neg}}neg{{else}}pos{{/if}}");
+  auto r2                 = injamm::render<tmpl_neg>(CtIfData{"t", 5});
+  REQUIRE(r2.has_value());
+  REQUIRE(*r2 == "pos");
+}
+
+TEST_CASE("ct_if_filter_chain_false", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if age | mod(4) | eq(3)}}yes{{else}}no{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 10});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "no");
+}
+
+TEST_CASE("ct_if_string_filter", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if name | default(\"x\")}}YES{{else}}NO{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"", 0});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "YES");
+}
+
 // ---- 比較フィルタ CT テスト ----
 
 TEST_CASE("ct_int_filter_ne", "[injamm][ct]") {
