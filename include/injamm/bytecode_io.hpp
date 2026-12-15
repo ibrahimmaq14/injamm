@@ -970,7 +970,8 @@ inline bool is_valid_var_ref_metadata(bc_var_ref const& ref) noexcept {
   if (ref.root_fallback > root_fb_unproven) return false;
   if (!is_valid_compare_operand_kind(ref.compare_rhs_kind)) return false;
   if (ref.filter_flags > 3) return false;
-  if (!is_valid_vm_ref_path(ref.key, /*allow_at=*/true, /*allow_this=*/true)) return false;
+  bool const literal_key = parse_string_literal(ref.key).has_value();
+  if (!literal_key && !is_valid_vm_ref_path(ref.key, /*allow_at=*/true, /*allow_this=*/true)) return false;
 
   bool const actual_dot = (ref.key.find('.') != std::string::npos);
   if (ref.has_dot != actual_dot) return false;
