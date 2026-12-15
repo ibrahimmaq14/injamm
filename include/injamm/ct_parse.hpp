@@ -400,6 +400,10 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
       /** @brief {{{ と }}} の間をキーとして raw プレースホルダを追加 */
       auto raw_key = trim_sv(tmpl.substr(tag_start + 3, end - tag_start - 3));
       auto parts = split_by_pipe(raw_key);
+      if (parts.overflow) {
+        ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+        return;
+      }
       auto actual_key = parts[0];
       std::vector<string_filter_entry> filter_list;
       std::vector<int_filter_entry> int_filter_list;
@@ -618,6 +622,10 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
 
         /** フィルタチェーンの解析 */
         auto parts = split_by_pipe(expr_raw);
+        if (parts.overflow) {
+          ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+          return;
+        }
         auto expr = parts.empty() ? std::string_view{} : parts[0];
         bool negate_if = false;
         auto check_expr = expr;
@@ -798,6 +806,10 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
       std::vector<bc_var_ref::section_op> sec_ops;
       {
         auto parts = split_by_pipe(close_key);
+        if (parts.overflow) {
+          ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+          return;
+        }
         if (parts.size() > 1) {
           close_key = parts[0];
           for (std::size_t fi = 1; fi < parts.size(); ++fi) {
@@ -1014,6 +1026,10 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
         effective_inner = trim_sv(effective_inner.substr(1));
       }
       auto parts = split_by_pipe(effective_inner);
+      if (parts.overflow) {
+        ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+        return;
+      }
       auto key = parts[0];
       std::vector<string_filter_entry> filter_list;
       std::vector<int_filter_entry> int_filter_list;
