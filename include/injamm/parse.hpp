@@ -305,7 +305,7 @@ constexpr std::size_t constexpr_find_section_open(std::string_view haystack, std
     if (fname == "truncate")
       return string_filter_entry{string_filter::truncate, arg1, 0};
     if (fname == "substr")
-      return string_filter_entry{string_filter::substr, arg1, arg2};
+      return string_filter_entry{string_filter::substr, arg1, comma == std::string_view::npos ? -1 : arg2};
     if (fname == "replace") {
       /** replace(old,new): カンマで分割して文字列引数を保持（引用符は除去） */
       if (comma != std::string_view::npos) {

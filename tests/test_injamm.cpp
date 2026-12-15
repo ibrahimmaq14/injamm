@@ -1857,6 +1857,22 @@ TEST_CASE("filter: substr two args", "[filter]") {
   REQUIRE(*result == "ell");
 }
 
+TEST_CASE("filter: substr zero length", "[filter]") {
+  BcUser data{"abcdef", 30};
+  auto   bc     = injamm::engine<BcUser>("{{name | substr(2,0)}}");
+  auto   result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "");
+}
+
+TEST_CASE("filter: substr huge length saturates", "[filter]") {
+  BcUser data{"abcdef", 30};
+  auto   bc     = injamm::engine<BcUser>("{{name | substr(1,2147483647)}}");
+  auto   result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "bcdef");
+}
+
 // ---- 新しい整数フィルタテスト ----
 
 TEST_CASE("int_filter: neg positive", "[int_filter]") {

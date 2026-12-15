@@ -1326,6 +1326,13 @@ TEST_CASE("ct_filter_substr", "[injamm][ct]") {
   REQUIRE(*r == "ell");
 }
 
+TEST_CASE("ct_filter_substr_zero_length", "[injamm][ct][filter]") {
+  auto constexpr tmpl = injamm::fixed_string("{{name | substr(2,0)}}");
+  auto r              = injamm::render<tmpl>(CtUser{"abcdef", 0});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "");
+}
+
 TEST_CASE("ct_filter_chaining", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{name | trim | upper}}");
   auto r              = injamm::render<tmpl>(CtUser{"  hello  ", 0});
