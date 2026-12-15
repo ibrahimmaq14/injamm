@@ -2,7 +2,7 @@
 
 ## 2026-12-15
 
-- `fix: NTTP の {{#if x | filter}} がフィルタを無視する問題を修正（#23）` — `bytecode_ct_compile.hpp` の `if_else` コンパイルでフィルタ付き条件に `resolve_filtered` → `filter_*` → `emit_if_filtered` を発行し、VM と同じ判定を行うようにした。フィルタ結果が偽になるケース（`eq` / `is_neg` / フィルタチェーン）と文字列フィルタ（`default`）の回帰テストを追加。
+- `fix: NTTP の {{#if x | filter}} がフィルタを無視する問題を修正（#23）` — `bytecode_ct_compile.hpp` の `if_else` コンパイルでフィルタ付き条件に `resolve_filtered` → `filter_*` → `emit_if_filtered` を発行し、VM と同じ判定を行うようにした。`{{#if !x | filter}}` の否定フラグも分岐本体の入れ替えで反映。フィルタ結果が偽になるケース（`eq` / `is_neg` / フィルタチェーン）、否定、文字列フィルタ（`default`）の回帰テストを追加。
 
 ## 2026-12-12
 

@@ -1579,6 +1579,24 @@ TEST_CASE("ct_if_string_filter", "[injamm][ct][if]") {
   REQUIRE(*r == "YES");
 }
 
+TEST_CASE("ct_if_filter_negated", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if !age | eq(25)}}YES{{else}}NO{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 26});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "YES");
+  auto r2 = injamm::render<tmpl>(CtIfData{"t", 25});
+  REQUIRE(r2.has_value());
+  REQUIRE(*r2 == "NO");
+
+  auto constexpr tmpl_noelse = injamm::fixed_string("{{#if !age | eq(25)}}YES{{/if}}");
+  auto r3                    = injamm::render<tmpl_noelse>(CtIfData{"t", 26});
+  REQUIRE(r3.has_value());
+  REQUIRE(*r3 == "YES");
+  auto r4 = injamm::render<tmpl_noelse>(CtIfData{"t", 25});
+  REQUIRE(r4.has_value());
+  REQUIRE(*r4 == "");
+}
+
 // ---- 比較フィルタ CT テスト ----
 
 TEST_CASE("ct_int_filter_ne", "[injamm][ct]") {

@@ -1161,20 +1161,33 @@ consteval void compile_chunk_range(ct_bytecode_builder<N>& b,
         b.emit(bc_opcode::emit_if, 0, vridx);
       }
 
-      compile_chunk_range(b, chunks, chunks.body_starts[i], chunks.body_ends[i]);
-
-      if (has_else) {
+      if (has_filters && negated) {
+        /** フィルタ付き否定 ({{#if !x | filter}}): emit_if_filtered は偽のときにジャンプするため、
+         *  条件が真なら元の else 側を、偽なら元の then 側を実行するよう分岐本体を入れ替える。 */
+        compile_chunk_range(b, chunks, chunks.else_starts[i], chunks.else_ends[i]);
         auto else_instr = b.current_offset();
         b.emit(bc_opcode::emit_else, 0);
-        compile_chunk_range(b, chunks, chunks.else_starts[i], chunks.else_ends[i]);
+        compile_chunk_range(b, chunks, chunks.body_starts[i], chunks.body_ends[i]);
         auto endif_addr = b.current_offset();
         b.emit(bc_opcode::emit_endif);
         b.patch_jump(else_instr, static_cast<std::uint32_t>(endif_addr + 1));
         b.patch_jump(if_instr, static_cast<std::uint32_t>(else_instr + 1));
       } else {
-        auto endif_addr = b.current_offset();
-        b.emit(bc_opcode::emit_endif);
-        b.patch_jump(if_instr, static_cast<std::uint32_t>(endif_addr + 1));
+        compile_chunk_range(b, chunks, chunks.body_starts[i], chunks.body_ends[i]);
+
+        if (has_else) {
+          auto else_instr = b.current_offset();
+          b.emit(bc_opcode::emit_else, 0);
+          compile_chunk_range(b, chunks, chunks.else_starts[i], chunks.else_ends[i]);
+          auto endif_addr = b.current_offset();
+          b.emit(bc_opcode::emit_endif);
+          b.patch_jump(else_instr, static_cast<std::uint32_t>(endif_addr + 1));
+          b.patch_jump(if_instr, static_cast<std::uint32_t>(else_instr + 1));
+        } else {
+          auto endif_addr = b.current_offset();
+          b.emit(bc_opcode::emit_endif);
+          b.patch_jump(if_instr, static_cast<std::uint32_t>(endif_addr + 1));
+        }
       }
       std::size_t skip_to = chunks.else_ends[i] != 0 ? chunks.else_ends[i] : chunks.body_ends[i];
       i = skip_to - 1;
