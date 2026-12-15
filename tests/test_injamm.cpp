@@ -1451,6 +1451,22 @@ TEST_CASE("filter: json primitive", "[filter][json]") {
   REQUIRE(*result == "42");
 }
 
+TEST_CASE("filter: json string", "[filter][json]") {
+  BcUser data{"a\"b<c>", 42};
+  auto   bc     = injamm::engine<BcUser>("{{{name | json}}}");
+  auto   result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "\"a\\\"b<c>\"");
+}
+
+TEST_CASE("filter: json vector", "[filter][json]") {
+  BcUsersData data{{{"A", 1}, {"B", 2}}};
+  auto        bc     = injamm::engine<BcUsersData>("{{{users | json}}}");
+  auto        result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "[{\"name\":\"A\",\"age\":1},{\"name\":\"B\",\"age\":2}]");
+}
+
 TEST_CASE("filter: safe basic", "[filter][safe]") {
   BcUser data{"<b>bold</b>", 30};
   auto   bc     = injamm::engine<BcUser>("{{name | safe}}");
@@ -2799,6 +2815,14 @@ struct glz::meta<BcMapMixedData> {
 };
 
 // ---- std::map セクション反復テスト ----
+
+TEST_CASE("filter: json map", "[filter][json]") {
+  BcMapIntData data{{{"a", 1}, {"b", 2}}};
+  auto         bc     = injamm::engine<BcMapIntData>("{{{values | json}}}");
+  auto         result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "{\"a\":1,\"b\":2}");
+}
 
 TEST_CASE("bc_map_section_basic", "[injamm][bc][map]") {
   auto         bc = injamm::engine<BcMapIntData>("{{#values}}{{loop.key}}={{this}} {{/values}}");

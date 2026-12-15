@@ -2160,9 +2160,20 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
   /** @brief JSONシリアライズヘルパー（glz::write_json を呼ぶ） */
   template <class Buffer, class V>
   static void json_serialize_value(Buffer& out, V const& value) {
-    if constexpr (ct_glz_reflectable<V> && glz::write_supported<V, glz::JSON>) {
-      auto ec = glz::write_json(value, out);
-      (void)ec;
+    using U = std::remove_cvref_t<V>;
+    if constexpr (char_pointer_v<U>) {
+      if (value) {
+        std::string_view const sv{value};
+        if constexpr (glz::write_supported<std::string_view, glz::JSON>) {
+          (void)glz::write_json(sv, out);
+        } else {
+          serialize_value(out, sv);
+        }
+      } else {
+        (void)hot_append(out, "null");
+      }
+    } else if constexpr (glz::write_supported<V, glz::JSON>) {
+      (void)glz::write_json(value, out);
     } else if constexpr (serializable_v<V>) {
       serialize_value(out, value);
     }

@@ -1728,6 +1728,23 @@ struct glz::meta<CtMapStructData> {
 
 // ---- std::map CT レンダリング テスト ----
 
+TEST_CASE("ct_json_filter_string_vector_map", "[injamm][ct][json]") {
+  auto constexpr tmpl_str = injamm::fixed_string("{{{name | json}}}");
+  auto r_str              = injamm::render<tmpl_str>(CtUser{"a\"b<c>", 1});
+  REQUIRE(r_str.has_value());
+  REQUIRE(*r_str == "\"a\\\"b<c>\"");
+
+  auto constexpr tmpl_vec = injamm::fixed_string("{{{users | json}}}");
+  auto r_vec              = injamm::render<tmpl_vec>(CtUsersData{{{"A", 1}, {"B", 2}}});
+  REQUIRE(r_vec.has_value());
+  REQUIRE(*r_vec == "[{\"name\":\"A\",\"age\":1},{\"name\":\"B\",\"age\":2}]");
+
+  auto constexpr tmpl_map = injamm::fixed_string("{{{values | json}}}");
+  auto r_map              = injamm::render<tmpl_map>(CtMapIntData{{{"a", 1}, {"b", 2}}});
+  REQUIRE(r_map.has_value());
+  REQUIRE(*r_map == "{\"a\":1,\"b\":2}");
+}
+
 TEST_CASE("ct_map_section_basic", "[injamm][ct][map]") {
   auto constexpr tmpl = injamm::fixed_string("{{#values}}{{loop.key}}={{this}} {{/values}}");
   CtMapIntData data{{{"a", 1}, {"b", 2}, {"c", 3}}};
