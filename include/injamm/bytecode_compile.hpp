@@ -1021,15 +1021,16 @@ class bc_compiler {
   /**
    * @brief ブロックタグ本文をバイトコード生成なしでスキップする
    * @details depth 0 で {{else}} または閉じタグ {{/...}} に達するまで pos_ を進める。
-   *          ネストしたブロックタグ {{#...}} は depth を増やしてスキップする。
+   *          ネストしたブロックタグ {{#...}} / {{^...}} は対応する閉じタグを検証する。
    */
-  skip_result skip_to_else_or_end() {
-    int depth = 0;
+  skip_result skip_to_else_or_end(std::string_view expected_close, std::size_t open_tag_start) {
+    std::vector<std::pair<std::string_view, std::size_t>> stack;
+    stack.emplace_back(expected_close, open_tag_start);
     while (pos_ < tmpl_.size()) {
       auto tag_start = tmpl_.find("{{", pos_);
       if (tag_start == std::string_view::npos) {
         pos_ = tmpl_.size();
-        return skip_result::eof;
+        break;
       }
       pos_ = tag_start;
       if (tag_start + 2 < tmpl_.size() && tmpl_[tag_start + 2] == '{') {
@@ -1051,22 +1052,56 @@ class bc_compiler {
       pos_ = tag_end + 2;
       if (trim_blocks_ && pos_ < tmpl_.size()) { if (tmpl_[pos_] == '\n') ++pos_; else if (tmpl_[pos_] == '\r') { if (pos_ + 1 < tmpl_.size() && tmpl_[pos_ + 1] == '\n') pos_ += 2; else ++pos_; } }
       if (inner.empty()) continue;
-      if (inner == "else" && depth == 0) {
-        return skip_result::else_;
+      if (inner == "else") {
+        if (stack.size() == 1) return skip_result::else_;
+        continue;
       }
       if (inner.starts_with("/")) {
-        if (depth == 0) return skip_result::end;
-        --depth;
+        auto close_name = trim_sv(inner.substr(1));
+        auto const& expected = stack.back().first;
+        if (!expected.empty() && close_name != expected) {
+          if (bc_.error.ec == error_code::none)
+            bc_.error = error_ctx{tag_start, error_code::syntax_error, "mismatched closing tag"};
+          return skip_result::eof;
+        }
+        stack.pop_back();
+        if (stack.empty()) return skip_result::end;
         continue;
       }
       if (inner.starts_with("#")) {
-        ++depth;
+        auto key = trim_sv(inner.substr(1));
+        if (key == "break" || key == "continue") continue;
+        if (key.starts_with("partialdef ")) {
+          auto close_tag = constexpr_find_close_partialdef(tmpl_, pos_);
+          if (close_tag == std::string_view::npos) {
+            if (bc_.error.ec == error_code::none)
+              bc_.error = error_ctx{tag_start, error_code::unexpected_end, "partialdef"};
+            return skip_result::eof;
+          }
+          pos_ = close_tag + 15;
+          continue;
+        }
+        if (key.starts_with("partial ") || key.starts_with("partiallocal ")) continue;
+        std::string_view block_key;
+        if (key == "if" || (key.size() > 2 && key[2] == ' ' && key.starts_with("if"))) {
+          block_key = "if";
+        } else if (parse_loop_kind(key)) {
+          block_key = key;
+        } else {
+          auto parts = split_by_pipe(key);
+          block_key = parts.empty() ? key : parts[0];
+        }
+        stack.emplace_back(block_key, tag_start);
         continue;
       }
       if (inner.starts_with("^")) {
-        ++depth;
+        stack.emplace_back(trim_sv(inner.substr(1)), tag_start);
         continue;
       }
+    }
+    if (bc_.error.ec == error_code::none && !stack.empty()) {
+      auto const& top = stack.back();
+      bc_.error = error_ctx{top.second, error_code::unexpected_end, top.first};
     }
     return skip_result::eof;
   }
@@ -1095,9 +1130,9 @@ class bc_compiler {
       if (auto int_val = parse_int_literal(check_expr)) {
         bool cond = negate ? (*int_val == 0) : (*int_val != 0);
         if (!cond) {
-          auto result = skip_to_else_or_end();
+          auto result = skip_to_else_or_end(close_key, tag_start);
           if (result == skip_result::eof) {
-            bc_.error = error_ctx{tag_start, error_code::unexpected_end, "if"};
+            if (bc_.error.ec == error_code::none) bc_.error = error_ctx{tag_start, error_code::unexpected_end, "if"};
             return;
           }
           if (result == skip_result::else_) {
@@ -1115,7 +1150,7 @@ class bc_compiler {
             return;
           }
           if (result == body_result::else_) {
-            skip_to_else_or_end();
+            skip_to_else_or_end(close_key, tag_start);
           }
         }
         if (trim_blocks_ && pos_ < tmpl_.size()) { if (tmpl_[pos_] == '\n') ++pos_; else if (tmpl_[pos_] == '\r') { if (pos_ + 1 < tmpl_.size() && tmpl_[pos_ + 1] == '\n') pos_ += 2; else ++pos_; } }
