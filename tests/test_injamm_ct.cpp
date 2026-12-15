@@ -1597,6 +1597,13 @@ TEST_CASE("ct_int_filter_float_ne", "[injamm][ct]") {
   REQUIRE(*r == "true");
 }
 
+TEST_CASE("ct_int_filter_eq_decimal", "[injamm][ct][filter]") {
+  auto constexpr tmpl = injamm::fixed_string("{{value | eq(1)}}");
+  auto r              = injamm::render<tmpl>(CtFloatData{1.9});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "false");
+}
+
 TEST_CASE("ct_int_filter_gt_float", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{value | gt(3)}}");
   auto r              = injamm::render<tmpl>(CtFloatData{3.14});
