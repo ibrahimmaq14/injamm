@@ -2,7 +2,7 @@
 
 ## 2026-12-15
 
-- `fix: int_filter eq が小数を long long に切り捨てる問題を修正（#29）` — VM/NTTP の `filters.hpp` と AOT の `codegen_helpers.hpp` で、小数・指数表記を含む値の `eq` を `double` 同士で比較するようにした。`1.9 | eq(1)` が偽になり、`1e30` での `long long` 変換 UB も解消。VM/NTTP の回帰テストを追加。
+- `fix: int_filter eq が小数を long long に切り捨てる問題を修正（#29）` — VM/NTTP の `filters.hpp` と AOT の `codegen_helpers.hpp` で、小数・指数表記を含む値の `eq` を `double` 同士で比較するようにした。`1.9 | eq(1)` が偽になり、`1e30` での `long long` 変換 UB も解消。VM/NTTP/AOT の回帰テストを追加。
 
 ## 2026-12-12
 

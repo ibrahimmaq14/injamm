@@ -1602,6 +1602,20 @@ TEST_CASE("ct_int_filter_eq_decimal", "[injamm][ct][filter]") {
   auto r              = injamm::render<tmpl>(CtFloatData{1.9});
   REQUIRE(r.has_value());
   REQUIRE(*r == "false");
+
+  auto big = injamm::render<tmpl>(CtFloatData{1e30});
+  REQUIRE(big.has_value());
+  REQUIRE(*big == "false");
+
+  auto constexpr str_tmpl = injamm::fixed_string("{{name | eq(1)}}");
+  auto eq_one             = injamm::render<str_tmpl>(CtUser{"1.0", 0});
+  REQUIRE(eq_one.has_value());
+  REQUIRE(*eq_one == "true");
+
+  auto constexpr exp_tmpl = injamm::fixed_string("{{name | eq(100)}}");
+  auto exp_top            = injamm::render<exp_tmpl>(CtUser{"1e2", 0});
+  REQUIRE(exp_top.has_value());
+  REQUIRE(*exp_top == "true");
 }
 
 TEST_CASE("ct_int_filter_gt_float", "[injamm][ct]") {

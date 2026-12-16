@@ -1995,6 +1995,21 @@ TEST_CASE("int_filter: eq decimal does not truncate", "[int_filter]") {
   auto result2 = bc.render(data);
   REQUIRE(result2);
   REQUIRE(*result2 == "false");
+
+  auto str_bc  = injamm::engine<BcUser>("{{name | eq(1)}}");
+  auto eq_one  = str_bc.render(BcUser{"1.0", 0});
+  REQUIRE(eq_one);
+  REQUIRE(*eq_one == "true");
+
+  auto exp_bc  = injamm::engine<BcUser>("{{name | eq(100)}}");
+  auto exp_top = exp_bc.render(BcUser{"1e2", 0});
+  REQUIRE(exp_top);
+  REQUIRE(*exp_top == "true");
+
+  auto big_bc  = injamm::engine<BcUser>("{{name | eq(1)}}");
+  auto big     = big_bc.render(BcUser{"1e30", 0});
+  REQUIRE(big);
+  REQUIRE(*big == "false");
 }
 
 TEST_CASE("int_filter: gt negative arg", "[int_filter]") {
