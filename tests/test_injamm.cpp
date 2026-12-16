@@ -1504,6 +1504,11 @@ TEST_CASE("filter: json optional", "[filter][json]") {
   REQUIRE(null_opt);
   REQUIRE(*null_opt == "null");
 
+  data.ocp        = std::nullopt;
+  auto disengaged = bc.render(data);
+  REQUIRE(disengaged);
+  REQUIRE(*disengaged == "null");
+
   data.ocp    = std::optional<const char*>("xyz");
   auto value  = bc.render(data);
   REQUIRE(value);

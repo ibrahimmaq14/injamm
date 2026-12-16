@@ -2178,9 +2178,9 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       } else {
         (void)hot_append(out, "null");
       }
-    } else if constexpr (glz::write_supported<V, glz::JSON>) {
+    } else if constexpr (glz::write_supported<U, glz::JSON>) {
       (void)glz::write_json(value, out);
-    } else if constexpr (serializable_v<V>) {
+    } else if constexpr (serializable_v<U>) {
       serialize_value(out, value);
     }
   }
