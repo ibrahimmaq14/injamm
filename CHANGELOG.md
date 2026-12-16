@@ -2,7 +2,7 @@
 
 ## 2026-12-15
 
-- `fix: json フィルタが文字列・map・vector を正しく JSON エンコードするよう修正（#25）` — VM/NTTP の `json_serialize_value` が `ct_glz_reflectable` 型にしか `glz::write_json` を使っていなかったのを `glz::write_supported<V, glz::JSON>` で判定するよう変更し、`std::string` / `std::vector` / `std::map` / `std::optional` なども JSON 化されるようにした。`const char*` は nullptr を `null`、非 null を JSON 文字列として扱う。AOT の `codegen_load_filtered_json` も同じ `glz::write_supported` 経路へ統一し、文字列・vector・map の回帰テストを VM/NTTP に追加。
+- `fix: json フィルタが文字列・map・vector を正しく JSON エンコードするよう修正（#25）` — VM/NTTP の `json_serialize_value` が `ct_glz_reflectable` 型にしか `glz::write_json` を使っていなかったのを `glz::write_supported<V, glz::JSON>` で判定するよう変更し、`std::string` / `std::vector` / `std::map` / `std::optional` なども JSON 化されるようにした。`const char*` は nullptr を `null`、非 null を JSON 文字列として扱う。AOT の `codegen_load_filtered_json` も同じ `glz::write_supported` 経路へ統一し、文字列・vector・map の回帰テストを VM/NTTP に追加。`std::optional<const char*>{nullopt}` が `null` ではなく空文字になっていたため optional を再帰展開する処理を追加し、`const char*`（nullptr 含む）と `std::optional`（nullopt 含む）の VM/NTTP/AOT 一致テストも追加。
 
 ## 2026-12-12
 

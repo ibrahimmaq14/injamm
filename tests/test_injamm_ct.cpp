@@ -1745,6 +1745,38 @@ TEST_CASE("ct_json_filter_string_vector_map", "[injamm][ct][json]") {
   REQUIRE(*r_map == "{\"a\":1,\"b\":2}");
 }
 
+/** @brief NTTP json フィルタの char* / optional 経路テスト用データ */
+struct CtJsonOptionalData {
+  const char*                cp  = nullptr;
+  std::optional<const char*> ocp;
+  std::optional<std::string> osp;
+};
+
+template <>
+struct glz::meta<CtJsonOptionalData> {
+  static constexpr auto value = glz::object("cp", &CtJsonOptionalData::cp, "ocp", &CtJsonOptionalData::ocp,
+                                            "osp", &CtJsonOptionalData::osp);
+};
+
+TEST_CASE("ct_json_filter_char_pointer_optional", "[injamm][ct][json]") {
+  auto constexpr tmpl = injamm::fixed_string("{{{cp | json}}}|{{{ocp | json}}}|{{{osp | json}}}");
+
+  CtJsonOptionalData data{};
+  data.cp  = "a\"b";
+  data.ocp = std::optional<const char*>{nullptr};
+  data.osp = std::nullopt;
+  auto r   = injamm::render<tmpl>(data);
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "\"a\\\"b\"|null|null");
+
+  data.cp  = nullptr;
+  data.ocp = std::optional<const char*>("xyz");
+  data.osp = std::string{"ov"};
+  auto r2  = injamm::render<tmpl>(data);
+  REQUIRE(r2.has_value());
+  REQUIRE(*r2 == "null|\"xyz\"|\"ov\"");
+}
+
 TEST_CASE("ct_map_section_basic", "[injamm][ct][map]") {
   auto constexpr tmpl = injamm::fixed_string("{{#values}}{{loop.key}}={{this}} {{/values}}");
   CtMapIntData data{{{"a", 1}, {"b", 2}, {"c", 3}}};

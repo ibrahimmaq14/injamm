@@ -2161,7 +2161,13 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
   template <class Buffer, class V>
   static void json_serialize_value(Buffer& out, V const& value) {
     using U = std::remove_cvref_t<V>;
-    if constexpr (char_pointer_v<U>) {
+    if constexpr (is_std_optional_v<U>) {
+      if (value.has_value()) {
+        json_serialize_value(out, *value);
+      } else {
+        (void)hot_append(out, "null");
+      }
+    } else if constexpr (char_pointer_v<U>) {
       if (value) {
         std::string_view const sv{value};
         if constexpr (glz::write_supported<std::string_view, glz::JSON>) {

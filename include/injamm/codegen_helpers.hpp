@@ -1303,7 +1303,13 @@ inline void codegen_load_filtered_json(std::string& out, V const& v) {
   out.clear();
 #if INJAMM_CODEGEN_HAS_GLAZE
   using U = std::remove_cvref_t<V>;
-  if constexpr (injamm::detail::char_pointer_v<U>) {
+  if constexpr (injamm::detail::is_std_optional_v<U>) {
+    if (v.has_value()) {
+      codegen_load_filtered_json(out, *v);
+    } else {
+      out.append("null");
+    }
+  } else if constexpr (injamm::detail::char_pointer_v<U>) {
     if (v) {
       std::string_view const sv{v};
       if constexpr (::glz::write_supported<std::string_view, ::glz::JSON>) {
