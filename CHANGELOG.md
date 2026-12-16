@@ -2,7 +2,7 @@
 
 ## 2026-12-15
 
-- `fix: 文字列リテラルに format/json フィルタを付けた場合の unknown_key を修正（#26）` — `bytecode_exec.hpp` の `do_resolve_filtered` で、コンパイル時に畳み込めないフィルタ付き文字列リテラル（キーが引用符付きリテラルのまま渡るケース）を文字列値として解決し、`json` / `format` の特殊処理も適用するようにした。不正 format は `invalid_format` を伝播する。`bytecode_io.hpp` の var_ref 検証でも文字列リテラルキーを許容し、VM/NTTP の回帰テストを追加。
+- `fix: 文字列リテラルに format/json フィルタを付けた場合の unknown_key を修正（#26）` — `bytecode_exec.hpp` の `do_resolve_filtered` で、コンパイル時に畳み込めないフィルタ付き文字列リテラル（キーが引用符付きリテラルのまま渡るケース）を文字列値として解決し、`json` / `format` の特殊処理も適用するようにした。不正 format は `invalid_format` を伝播する。AOT (`util/injamm_codegen.cpp`) の `resolve_filtered` もリテラルキーを直接ロードするよう対応。`bytecode_io.hpp` の var_ref 検証ではリテラルキーをフィルタ付き `resolve_filtered` 経路専用に限定し、他の命令からの参照・フラグ矛盾・フィルタなしを拒否する。VM/NTTP/AOT の回帰テストとバイトコード往復・改ざん検証テストを追加。
 
 ## 2026-12-12
 

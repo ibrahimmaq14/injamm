@@ -1546,6 +1546,13 @@ TEST_CASE("ct_string_literal_with_json_filter", "[injamm][ct][filter]") {
   REQUIRE(r->find("abc") != std::string::npos);
 }
 
+TEST_CASE("ct_string_literal_with_invalid_format_filter", "[injamm][ct][filter][error]") {
+  auto constexpr tmpl = injamm::fixed_string("{{ \"abc\" | format(\".2c\") }}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 0});
+  REQUIRE_FALSE(r.has_value());
+  REQUIRE(r.error().ec == injamm::error_code::invalid_format);
+}
+
 TEST_CASE("ct_if_filter_is_neg", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{#if age | is_neg}}neg{{else}}pos{{/if}}");
   auto r              = injamm::render<tmpl>(CtIfData{"t", -5});

@@ -59,6 +59,8 @@
 #include "case_filter_negative_arg.hpp"
 #include "case_root_paths.hpp"
 #include "case_constfold_mixed.hpp"
+#include "case_filter_literal_format.hpp"
+#include "case_filter_literal_json.hpp"
 #include "case_cmp_unsigned_mix.hpp"
 #include "case_cmp_optional_u64.hpp"
 #include "case_cmp_u64_literal_near.hpp"
@@ -542,6 +544,10 @@ int main() {
     [](auto const& data) { return generated::case_root_paths(data); });
   live_expect_check("constant fold mixed order", "{{ \"3\" | add(1) | repeat(2) }}", "44", d, d,
     [](auto const& data) { return generated::case_constfold_mixed(data); });
+  live_expect_check("filter literal format", "{{ \"abc\" | format(\"<5\") }}", "abc  ", d, d,
+    [](auto const& data) { return generated::case_filter_literal_format(data); });
+  live_check("filter literal json", "{{ \"a\\\"b\" | json }}", d, d,
+    [](auto const& data) { return generated::case_filter_literal_json(data); });
   {
     CaseUnsignedData u;
     live_expect_check("compare unsigned mix",
