@@ -1161,6 +1161,10 @@ class bc_compiler {
     };
 
     auto expr_trimmed = trim_sv(expr_full);
+    if (split_by_pipe(expr_trimmed).overflow) {
+      bc_.error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+      return;
+    }
     auto emit_simple_logic = [&](bc_opcode op, std::string_view lhs, std::string_view rhs = {}) -> bool {
       lhs = trim_sv(lhs);
       rhs = trim_sv(rhs);
