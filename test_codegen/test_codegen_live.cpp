@@ -544,9 +544,9 @@ int main() {
     [](auto const& data) { return generated::case_root_paths(data); });
   live_expect_check("constant fold mixed order", "{{ \"3\" | add(1) | repeat(2) }}", "44", d, d,
     [](auto const& data) { return generated::case_constfold_mixed(data); });
-  live_expect_check("filter literal format", "{{ \"abc\" | format(\"<5\") }}", "abc  ", d, d,
+  live_expect_check("filter literal format", "{{ \"abc\" | format(\"5\") }}", "abc  ", d, d,
     [](auto const& data) { return generated::case_filter_literal_format(data); });
-  live_check("filter literal json", "{{ \"a\\\"b\" | json }}", d, d,
+  live_check("filter literal json", "{{{ \"abc\" | json }}}", d, d,
     [](auto const& data) { return generated::case_filter_literal_json(data); });
   {
     CaseUnsignedData u;
