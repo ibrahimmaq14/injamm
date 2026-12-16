@@ -1300,9 +1300,9 @@ inline void codegen_load_filtered(std::string& out, V const& v) {
 /** @brief to_json フィルタ用に値を _filtered へロードする */
 template <class V>
 inline void codegen_load_filtered_json(std::string& out, V const& v) {
-  using U = std::remove_cvref_t<V>;
   out.clear();
 #if INJAMM_CODEGEN_HAS_GLAZE
+  using U = std::remove_cvref_t<V>;
   if constexpr (injamm::detail::char_pointer_v<U>) {
     if (v) {
       std::string_view const sv{v};
