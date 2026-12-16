@@ -1333,6 +1333,38 @@ TEST_CASE("ct_filter_substr_zero_length", "[injamm][ct][filter]") {
   REQUIRE(*r == "");
 }
 
+TEST_CASE("ct_filter_substr_boundaries", "[injamm][ct][filter]") {
+  auto constexpr one_tmpl = injamm::fixed_string("{{name | substr(2)}}");
+  auto one                = injamm::render<one_tmpl>(CtUser{"abcdef", 0});
+  REQUIRE(one.has_value());
+  REQUIRE(*one == "cdef");
+
+  auto constexpr huge_tmpl = injamm::fixed_string("{{name | substr(1,2147483647)}}");
+  auto huge                = injamm::render<huge_tmpl>(CtUser{"abcdef", 0});
+  REQUIRE(huge.has_value());
+  REQUIRE(*huge == "bcdef");
+
+  auto constexpr neg_tmpl = injamm::fixed_string("{{name | substr(2,-1)}}");
+  auto neg                = injamm::render<neg_tmpl>(CtUser{"abcdef", 0});
+  REQUIRE(neg.has_value());
+  REQUIRE(*neg == "cdef");
+
+  auto constexpr space_tmpl = injamm::fixed_string("{{name | substr(1, -1)}}");
+  auto space                = injamm::render<space_tmpl>(CtUser{"abcdef", 0});
+  REQUIRE(space.has_value());
+  REQUIRE(*space == "bcdef");
+
+  auto constexpr empty_tmpl = injamm::fixed_string("{{name | substr(0)}}");
+  auto empty                = injamm::render<empty_tmpl>(CtUser{"", 0});
+  REQUIRE(empty.has_value());
+  REQUIRE(*empty == "");
+
+  auto constexpr end_tmpl = injamm::fixed_string("{{name | substr(6)}}");
+  auto end                = injamm::render<end_tmpl>(CtUser{"abcdef", 0});
+  REQUIRE(end.has_value());
+  REQUIRE(*end == "");
+}
+
 TEST_CASE("ct_filter_chaining", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{name | trim | upper}}");
   auto r              = injamm::render<tmpl>(CtUser{"  hello  ", 0});

@@ -24,6 +24,7 @@ namespace injamm::detail {
   long long  arg      = 0;
   bool negative = false;
   std::size_t i = 0;
+  while (i < s.size() && (s[i] == ' ' || s[i] == '\t')) ++i;
   if (i < s.size() && s[i] == '-') {
     negative = true;
     ++i;

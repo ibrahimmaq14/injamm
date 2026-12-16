@@ -2,7 +2,7 @@
 
 ## 2026-12-15
 
-- `fix: string_filter substr の length=0 と start+length オーバーフローを修正（#30）` — `substr(n)` は末尾まで、`substr(n,0)` は空文字、負の length は末尾までとして扱い、`start + length` の int オーバーフローを排除した。VM/NTTP と AOT の `filter_substr` を同一規則に揃え、回帰テストを追加。
+- `fix: string_filter substr の length=0 と start+length オーバーフローを修正（#30）` — `substr(n)` は末尾まで、`substr(n,0)` は空文字、負の length は末尾までとして扱い、`start + length` の int オーバーフローを排除した。VM/NTTP と AOT の `filter_substr` を同一規則に揃え、AOT 生成の `filter_substr` 第2引数を符号付き 32bit として出力するよう修正。`parse_int_arg` は先頭空白を読み飛ばし `substr(1, -1)` の負の length が正数扱いになる問題も解消。VM/NTTP/AOT の境界・負数・巨大 length 回帰テストを追加。
 
 ## 2026-12-12
 

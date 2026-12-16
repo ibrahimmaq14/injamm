@@ -59,6 +59,10 @@
 #include "case_filter_negative_arg.hpp"
 #include "case_root_paths.hpp"
 #include "case_constfold_mixed.hpp"
+#include "case_substr_one_arg.hpp"
+#include "case_substr_huge_len.hpp"
+#include "case_substr_neg_len.hpp"
+#include "case_substr_zero_len.hpp"
 #include "case_cmp_unsigned_mix.hpp"
 #include "case_cmp_optional_u64.hpp"
 #include "case_cmp_u64_literal_near.hpp"
@@ -542,6 +546,14 @@ int main() {
     [](auto const& data) { return generated::case_root_paths(data); });
   live_expect_check("constant fold mixed order", "{{ \"3\" | add(1) | repeat(2) }}", "44", d, d,
     [](auto const& data) { return generated::case_constfold_mixed(data); });
+  live_expect_check("substr one arg", "{{profile.name | substr(2)}}", "OT", d, d,
+    [](auto const& data) { return generated::case_substr_one_arg(data); });
+  live_expect_check("substr huge len", "{{profile.name | substr(1,2147483647)}}", "OOT", d, d,
+    [](auto const& data) { return generated::case_substr_huge_len(data); });
+  live_expect_check("substr neg len with space", "{{profile.name | substr(1, -1)}}", "OOT", d, d,
+    [](auto const& data) { return generated::case_substr_neg_len(data); });
+  live_expect_check("substr zero len", "{{profile.name | substr(0,0)}}", "", d, d,
+    [](auto const& data) { return generated::case_substr_zero_len(data); });
   {
     CaseUnsignedData u;
     live_expect_check("compare unsigned mix",

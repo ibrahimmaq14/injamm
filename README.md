@@ -508,8 +508,8 @@ auto r3 = injamm::render<"{{title}}: {{status}}">(Task{"fix bug", Status::Active
 | `right(n)`    | n 文字分の枠をとり右寄せ                            | `{{name \| right(10)}}`   |
 | `center(n)`   | n 文字分の枠をとり中央寄せ                          | `{{name \| center(10)}}`  |
 | `truncate(n)` | n 文字以下ならそのまま、超えたら先頭 n-3 文字+"..." | `{{name \| truncate(8)}}` |
-| `substr(n)`   | n 文字目から末尾まで                                | `{{name \| substr(2)}}`   |
-| `substr(n,m)` | n 文字目から m 文字分                               | `{{name \| substr(1,3)}}` |
+| `substr(n)`   | n 文字目から末尾まで（範囲外開始は空）              | `{{name \| substr(2)}}`   |
+| `substr(n,m)` | n 文字目から m 文字分（m<0 は末尾まで）             | `{{name \| substr(1,3)}}` |
 | `replace`     | 引数なし: 改行を空白に置換                          | `{{name \| replace}}`     |
 | `replace(old,new)` | 文字列置換（全一致）                          | `{{name \| replace("-", "_")}}` |
 | `urlencode`   | RFC 3986 percent エンコード（unreserved 以外を `%XX` へ） | `{{name \| urlencode}}`   |

@@ -1873,6 +1873,45 @@ TEST_CASE("filter: substr huge length saturates", "[filter]") {
   REQUIRE(*result == "bcdef");
 }
 
+TEST_CASE("filter: substr negative length and boundaries", "[filter]") {
+  BcUser data{"abcdef", 30};
+
+  auto neg_bc = injamm::engine<BcUser>("{{name | substr(2,-1)}}");
+  auto neg    = neg_bc.render(data);
+  REQUIRE(neg);
+  REQUIRE(*neg == "cdef");
+
+  auto space_bc = injamm::engine<BcUser>("{{name | substr(1, -1)}}");
+  auto space    = space_bc.render(data);
+  REQUIRE(space);
+  REQUIRE(*space == "bcdef");
+
+  auto min_bc = injamm::engine<BcUser>("{{name | substr(1,-2147483648)}}");
+  auto min_ln = min_bc.render(data);
+  REQUIRE(min_ln);
+  REQUIRE(*min_ln == "bcdef");
+
+  auto one_bc = injamm::engine<BcUser>("{{name | substr(2)}}");
+  auto one    = one_bc.render(data);
+  REQUIRE(one);
+  REQUIRE(*one == "cdef");
+
+  auto empty_bc = injamm::engine<BcUser>("{{name | substr(0)}}");
+  auto empty    = empty_bc.render(BcUser{"", 0});
+  REQUIRE(empty);
+  REQUIRE(*empty == "");
+
+  auto end_bc = injamm::engine<BcUser>("{{name | substr(6)}}");
+  auto end    = end_bc.render(data);
+  REQUIRE(end);
+  REQUIRE(*end == "");
+
+  auto zero_bc = injamm::engine<BcUser>("{{name | substr(0,0)}}");
+  auto zero    = zero_bc.render(data);
+  REQUIRE(zero);
+  REQUIRE(*zero == "");
+}
+
 // ---- 新しい整数フィルタテスト ----
 
 TEST_CASE("int_filter: neg positive", "[int_filter]") {

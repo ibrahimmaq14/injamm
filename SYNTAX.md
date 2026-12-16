@@ -884,8 +884,8 @@ auto bc2 = injamm::engine<User>("a\n  {{#active}}y{{/active}}", false, true);  /
 | `right(n)`    | n 文字枠に右寄せ      | `"hi"`          | `"hi        "`  |
 | `center(n)`   | n 文字枠に中央寄せ    | `"hi"`          | `"   hi    "`   |
 | `truncate(n)` | n 字超を n-3 字+`...` | `"hello world"` | `"hello wo..."` |
-| `substr(n)`   | n 文字目から末尾まで  | `"hello"`       | `"llo"`         |
-| `substr(n,m)` | n 文字目から m 文字   | `"hello"`       | `"el"`          |
+| `substr(n)`   | n 文字目から末尾まで（範囲外開始は空） | `"hello"`       | `"llo"`         |
+| `substr(n,m)` | n 文字目から m 文字（m<0 は末尾まで）  | `"hello"`       | `"el"`          |
 | `replace`     | 引数なし: 改行を空白に置換 | `"a\nb"`        | `"a b"`         |
 | `replace(old,new)` | 文字列置換（全一致を置換） | `"a-b"` | `"a_b"` (`replace("-", "_")`) |
 | `urlencode`   | RFC 3986 percent エンコード（unreserved 以外を `%XX` へ） | `"a b&c~"` | `"a%20b%26c~"` |
