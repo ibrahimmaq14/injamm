@@ -1102,9 +1102,12 @@ consteval void compile_chunk_range(ct_bytecode_builder<N>& b,
         }
         b.bc.var_refs[vridx].is_explicit_root = lhs_root;
       };
+      /** int_filters は enum 文字列比較の RHS としても使われるため、比較演算子なしの
+       *  フィルタ条件（{{#if x | eq(25)}}）だけをフィルタチェーンとして扱う。 */
       bool const has_filters = (chunks.filter_order_count[i] > 0 || chunks.filter_count[i] > 0 ||
                                 chunks.float_filter_count[i] > 0 ||
-                                (chunks.int_filter_count[i] > 0 && !chunks.compare_rhs_has_value[i]));
+                                (chunks.int_filter_count[i] > 0 && effective_flags == 0 &&
+                                 !chunks.compare_rhs_has_value[i]));
       if (has_logic) {
         b.emit(logic_op, 0, logic_lhs, logic_rhs);
       } else if (has_filters) {
