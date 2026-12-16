@@ -3812,12 +3812,10 @@ TEST_CASE("compare_loop_parent_index_with_literal", "[injamm][loop][compare]") {
   CHECK(*r == "PPN");
 }
 
-namespace {
 struct FilterLimitData {
   std::string name{"a|b"};
   std::vector<int> items{1, 2};
 };
-}
 
 TEST_CASE("VM and NTTP enforce the four-filter limit", "[filter][parity]") {
   FilterLimitData data;
