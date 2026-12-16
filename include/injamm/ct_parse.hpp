@@ -401,7 +401,8 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
       auto raw_key = trim_sv(tmpl.substr(tag_start + 3, end - tag_start - 3));
       auto parts = split_by_pipe(raw_key);
       if (parts.overflow) {
-        ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+        if (ctx.tmpl.parse_error.ec == error_code::none)
+          ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
         return;
       }
       auto actual_key = parts[0];
@@ -623,7 +624,8 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
         /** フィルタチェーンの解析 */
         auto parts = split_by_pipe(expr_raw);
         if (parts.overflow) {
-          ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+          if (ctx.tmpl.parse_error.ec == error_code::none)
+            ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
           return;
         }
         auto expr = parts.empty() ? std::string_view{} : parts[0];
@@ -807,7 +809,8 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
       {
         auto parts = split_by_pipe(close_key);
         if (parts.overflow) {
-          ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+          if (ctx.tmpl.parse_error.ec == error_code::none)
+            ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
           return;
         }
         if (parts.size() > 1) {
@@ -1027,7 +1030,8 @@ constexpr void ct_parse_into(ct_parse_context<MaxChunks>& ctx, std::string_view 
       }
       auto parts = split_by_pipe(effective_inner);
       if (parts.overflow) {
-        ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+        if (ctx.tmpl.parse_error.ec == error_code::none)
+          ctx.tmpl.parse_error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
         return;
       }
       auto key = parts[0];

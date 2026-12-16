@@ -3836,6 +3836,8 @@ TEST_CASE("VM and NTTP enforce the four-filter limit", "[filter][parity]") {
     }
   };
   check.operator()<R"({{name | upper | lower | upper | replace("|", "-")}})">("A-B");
+  check.operator()<R"({{#if name | upper | lower | upper | replace("|", "-")}}yes{{/if}})">("yes");
+  check.operator()<"{{#items | reverse | reverse | reverse | take(1)}}{{this}}{{/items}}">("2");
   check.operator()<"{{name | upper | lower | upper | lower | upper}}">(std::nullopt);
   check.operator()<"{{{name | upper | lower | upper | lower | upper}}}">(std::nullopt);
   check.operator()<"{{#if name | upper | lower | upper | lower | upper}}yes{{/if}}">(std::nullopt);
@@ -3843,4 +3845,26 @@ TEST_CASE("VM and NTTP enforce the four-filter limit", "[filter][parity]") {
   check.operator()<"{{#if name || name | upper | lower | upper | lower | upper}}yes{{/if}}">(std::nullopt);
   check.operator()<"{{#if name && name | upper | lower | upper | lower | upper}}yes{{/if}}">(std::nullopt);
   check.operator()<"{{#items | reverse | reverse | reverse | reverse | take(1)}}{{this}}{{/items}}">(std::nullopt);
+  check.operator()<"{{&name | upper | lower | upper | lower | upper}}">(std::nullopt);
+}
+
+TEST_CASE("filter limit preserves first parse error", "[filter][parity][error]") {
+  FilterLimitData data;
+  auto check = [&]<injamm::fixed_string Tmpl>(injamm::error_code expected_ec) {
+    auto eng = injamm::engine<FilterLimitData>(Tmpl.data);
+    auto vm  = eng.render(data);
+    auto ct  = injamm::render<Tmpl>(data);
+    REQUIRE_FALSE(vm.has_value());
+    REQUIRE_FALSE(ct.has_value());
+    CHECK(vm.error().ec == expected_ec);
+    CHECK(ct.error().ec == expected_ec);
+    if (expected_ec == injamm::error_code::syntax_error) {
+      CHECK(vm.error().position == ct.error().position);
+      CHECK(vm.error().custom_error_message == "too many filters");
+      CHECK(ct.error().custom_error_message == "too many filters");
+    }
+  };
+  check.operator()<"{{name | nonexistent}}{{name | upper | lower | upper | lower | upper}}">(injamm::error_code::unknown_filter);
+  check.operator()<"{{#items | reverse | reverse | reverse | reverse | take(1)}}{{name | nonexistent}}{{/items}}">(injamm::error_code::syntax_error);
+  check.operator()<"{{#if name | upper | lower | upper | lower | upper}}{{name | nonexistent}}{{/if}}">(injamm::error_code::syntax_error);
 }
