@@ -528,7 +528,7 @@ namespace injamm::detail {
     if (str.find('.') != std::string::npos || str.find('e') != std::string::npos || str.find('E') != std::string::npos) {
       double val{};
       if (auto [p, ec] = glz::fast_float::from_chars(data, data + size, val); ec == std::errc()) {
-        str = (static_cast<long long>(val) == target) ? "true" : "false";
+        str = (val == static_cast<double>(target)) ? "true" : "false";
       } else {
         long long val2{};
         if (auto [p2, ec2] = std::from_chars(data, data + size, val2); ec2 == std::errc()) {

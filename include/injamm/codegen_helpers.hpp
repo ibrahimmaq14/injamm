@@ -354,6 +354,13 @@ inline bool filter_int_cmp_float(std::string_view s, int op, int target) {
 }
 
 inline void filter_int_eq(std::string& s, int n) {
+  if (s.find('.') != std::string::npos || s.find('e') != std::string::npos || s.find('E') != std::string::npos) {
+    double val = 0.0;
+    if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
+      s = (val == static_cast<double>(n)) ? "true" : "false";
+      return;
+    }
+  }
   long long val = 0;
   if (auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
     s = (val == n) ? "true" : "false";
@@ -1300,7 +1307,34 @@ inline void codegen_load_filtered(std::string& out, V const& v) {
 /** @brief to_json フィルタ用に値を _filtered へロードする */
 template <class V>
 inline void codegen_load_filtered_json(std::string& out, V const& v) {
+  out.clear();
+#if INJAMM_CODEGEN_HAS_GLAZE
+  using U = std::remove_cvref_t<V>;
+  if constexpr (injamm::detail::is_std_optional_v<U>) {
+    if (v.has_value()) {
+      codegen_load_filtered_json(out, *v);
+    } else {
+      out.append("null");
+    }
+  } else if constexpr (injamm::detail::char_pointer_v<U>) {
+    if (v) {
+      std::string_view const sv{v};
+      if constexpr (::glz::write_supported<std::string_view, ::glz::JSON>) {
+        (void)::glz::write_json(sv, out);
+      } else {
+        out.append(sv);
+      }
+    } else {
+      out.append("null");
+    }
+  } else if constexpr (::glz::write_supported<U, ::glz::JSON>) {
+    (void)::glz::write_json(v, out);
+  } else {
+    codegen_load_filtered(out, v);
+  }
+#else
   codegen_load_filtered(out, v);
+#endif
 }
 
 /** @brief format フィルタ用に型付き値をフォーマットして _filtered へロードする */

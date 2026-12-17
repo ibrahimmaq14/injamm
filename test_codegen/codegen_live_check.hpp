@@ -15,6 +15,13 @@ struct glz::meta<CaseStringPointerData> {
   static constexpr auto value = glz::object("text_ptr", &CaseStringPointerData::text_ptr);
 };
 
+template <>
+struct glz::meta<CaseJsonData> {
+  static constexpr auto value = glz::object("ptr", &CaseJsonData::ptr, "null_ptr", &CaseJsonData::null_ptr,
+                                            "opt_ptr", &CaseJsonData::opt_ptr, "opt_str", &CaseJsonData::opt_str,
+                                            "nums", &CaseJsonData::nums);
+};
+
 inline int live_test_count = 0;
 inline int live_pass_count = 0;
 

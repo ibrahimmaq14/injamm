@@ -191,6 +191,15 @@ struct CaseStringPointerData {
   const char* text_ptr = "PTR";
 };
 
+/** @brief json フィルタの char* / optional 経路テスト用データ */
+struct CaseJsonData {
+  const char*                ptr      = "abc";
+  const char*                null_ptr = nullptr;
+  std::optional<const char*> opt_ptr  = std::optional<const char*>{nullptr};
+  std::optional<std::string> opt_str  = std::nullopt;
+  std::vector<int>           nums     = {1, 2};
+};
+
 struct CaseNestItem {
   std::string name;
 };
