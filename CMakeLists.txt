@@ -581,7 +581,9 @@ if(BUILD_UTIL)
     add_codegen_case(vector_pair_loop_field
       "{{#pairs}}[{{loop.foo}}]{{/pairs}}" CasePairData)
     add_codegen_case(parent_size_root_field
-      "{{loop.parent.size | add(1)}}" CaseParentSizeData)
+      "{{loop.parent.size}}" CaseParentSizeData)
+    add_codegen_case(parent_size_root_field_filtered
+      "{{loop.parent.size | lower}}" CaseParentSizeData)
     add_codegen_case(scalar_section_parent_meta
       "{{#items}}{{#on}}T{{else}}{{loop.parent.size}}{{/on}}{{/items}}" CaseScalarParentData)
     add_codegen_case(optional_section_parent_meta
@@ -792,8 +794,12 @@ if(BUILD_UTIL)
     add_codegen_case(loop_unknown_cmp_rhs
       "{{#items}}{{#if name == loop.foo}}Y{{else}}N{{/if}}{{/items}}")
     add_codegen_case(loop_index_size_err
-      "{{#items}}{{loop.index.size | add(1)}}{{/items}}")
+      "{{#items}}{{loop.index.size}}{{/items}}")
     add_codegen_case(loop_parent_index_size_err
+      "{{#groups}}{{#items}}{{loop.parent.index.size}}{{/items}}{{/groups}}")
+    add_codegen_case(loop_index_size_filter_err
+      "{{#items}}{{loop.index.size | add(1)}}{{/items}}")
+    add_codegen_case(loop_parent_index_size_filter_err
       "{{#groups}}{{#items}}{{loop.parent.index.size | add(1)}}{{/items}}{{/groups}}")
     add_codegen_case(root_explicit_loop_meta
       "{{#groups}}{{#items}}[{{root.loop.index}},{{root.loop.parent.index}},{{#if root.loop.index}}T{{else}}F{{/if}},{{#if root.loop.index == 42}}E{{else}}X{{/if}},{{#if root.loop.parent.index == 77}}P{{else}}Q{{/if}},{{#if tag == root.loop.index}}M{{else}}N{{/if}},{{root.loop.index | add(1)}}]{{/items}}{{/groups}}")

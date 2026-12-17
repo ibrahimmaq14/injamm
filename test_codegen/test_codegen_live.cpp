@@ -145,6 +145,7 @@
 #include "case_filter_parent_meta_absent.hpp"
 #include "case_vector_pair_loop_field.hpp"
 #include "case_parent_size_root_field.hpp"
+#include "case_parent_size_root_field_filtered.hpp"
 #include "case_scalar_section_parent_meta.hpp"
 #include "case_optional_section_parent_meta.hpp"
 #include "case_string_section_parent_meta.hpp"
@@ -854,11 +855,17 @@ int main() {
                        pair_d, pair_d2,
     [](auto const& data) { return generated::case_vector_pair_loop_field(data); });
   live_check("loop.parent.size falls back to real root field",
-                       "{{loop.parent.size | add(1)}}",
+                       "{{loop.parent.size}}",
                        parent_size_d, parent_size_d2,
     [](auto const& data) { return generated::case_parent_size_root_field(data); });
   live_generated_check("loop.parent.size root field explicit value", "REALSIZE", parent_size_d,
     [](auto const& data) { return generated::case_parent_size_root_field(data); });
+  live_check("loop.parent.size filter falls back to real root field",
+                       "{{loop.parent.size | lower}}",
+                       parent_size_d, parent_size_d2,
+    [](auto const& data) { return generated::case_parent_size_root_field_filtered(data); });
+  live_generated_check("loop.parent.size filtered root field explicit value", "realsize", parent_size_d,
+    [](auto const& data) { return generated::case_parent_size_root_field_filtered(data); });
   {
     /** NTTP (render<>) の回帰: ct コンパイラの loop.parent.* / .size 分類とネストセクション */
     ++live_test_count;
