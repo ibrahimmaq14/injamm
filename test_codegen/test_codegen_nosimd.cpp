@@ -49,6 +49,33 @@ int main() {
     check(s == "-1000000000000000000000000000000000000000000000000000000000000000", "bin LLONG_MIN");
   }
 
+  // int_filter eq: double 比較パスと整数パス
+  {
+    std::string s = "1.9";
+    filter_int_eq(s, 1);
+    check(s == "false", "eq decimal false");
+  }
+  {
+    std::string s = "1.0";
+    filter_int_eq(s, 1);
+    check(s == "true", "eq decimal true");
+  }
+  {
+    std::string s = "1e30";
+    filter_int_eq(s, 1);
+    check(s == "false", "eq exponent out of long long range");
+  }
+  {
+    std::string s = "1e2";
+    filter_int_eq(s, 100);
+    check(s == "true", "eq exponent true");
+  }
+  {
+    std::string s = "100";
+    filter_int_eq(s, 100);
+    check(s == "true", "eq integer true");
+  }
+
   {
     char text[] = "ok";
     char const* const_text = text;

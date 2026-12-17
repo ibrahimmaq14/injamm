@@ -354,6 +354,13 @@ inline bool filter_int_cmp_float(std::string_view s, int op, int target) {
 }
 
 inline void filter_int_eq(std::string& s, int n) {
+  if (s.find('.') != std::string::npos || s.find('e') != std::string::npos || s.find('E') != std::string::npos) {
+    double val = 0.0;
+    if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
+      s = (val == static_cast<double>(n)) ? "true" : "false";
+      return;
+    }
+  }
   long long val = 0;
   if (auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
     s = (val == n) ? "true" : "false";
