@@ -2691,12 +2691,34 @@ TEST_CASE("float_filter: chaining", "[float_filter]") {
 TEST_CASE("filter limits: round/pad/zerofill/precision clamp", "[filter][limits]") {
   {
     BcFloatData data{1.23};
-    auto        bc = injamm::engine<BcFloatData>("{{value | round(2147483647)}}");
+    auto        bc = injamm::engine<BcFloatData>("{{value | round(309)}}");
     auto        r  = bc.render(data);
     REQUIRE(r);
     REQUIRE(r->size() == 32);
     REQUIRE(r->starts_with("1.2"));
     REQUIRE(r->find("nan") == std::string::npos);
+    auto bc31 = injamm::engine<BcFloatData>("{{value | round(31)}}");
+    auto r31  = bc31.render(data);
+    REQUIRE(r31);
+    REQUIRE(*r31 == *r);
+    auto bc_huge = injamm::engine<BcFloatData>("{{value | round(2147483647)}}");
+    auto r_huge  = bc_huge.render(data);
+    REQUIRE(r_huge);
+    REQUIRE(*r_huge == *r);
+  }
+  {
+    BcFloatData data{1.23};
+    auto        bc = injamm::engine<BcFloatData>("{{value | round(-1)}}");
+    auto        r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(*r == "1");
+  }
+  {
+    BcFloatData data{1.23};
+    auto        bc = injamm::engine<BcFloatData>("{{value | precision(-1)}}");
+    auto        r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(*r == "1");
   }
   {
     BcFloatData data{1.23};
@@ -2707,6 +2729,15 @@ TEST_CASE("filter limits: round/pad/zerofill/precision clamp", "[filter][limits]
     REQUIRE(r->starts_with("1.2"));
   }
   {
+    BcFloatData data{1e290};
+    auto        bc = injamm::engine<BcFloatData>("{{value | round(30)}}");
+    auto        r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(r->size() > 300);
+    REQUIRE(r->find("inf") == std::string::npos);
+    REQUIRE(r->ends_with(std::string(30, '0')));
+  }
+  {
     BcUser data{"x", 1};
     auto   bc = injamm::engine<BcUser>("{{name | pad(2147483647)}}");
     auto   r  = bc.render(data);
@@ -2714,6 +2745,14 @@ TEST_CASE("filter limits: round/pad/zerofill/precision clamp", "[filter][limits]
     REQUIRE(r->size() == 100000);
     REQUIRE((*r)[0] == 'x');
     REQUIRE((*r)[99999] == ' ');
+    auto bc_bound = injamm::engine<BcUser>("{{name | pad(100001)}}");
+    auto r_bound  = bc_bound.render(data);
+    REQUIRE(r_bound);
+    REQUIRE(r_bound->size() == 100000);
+    auto bc_neg = injamm::engine<BcUser>("{{name | pad(-1)}}");
+    auto r_neg  = bc_neg.render(data);
+    REQUIRE(r_neg);
+    REQUIRE(*r_neg == "x");
   }
   {
     BcIfData data{"x", 42};
@@ -2723,6 +2762,14 @@ TEST_CASE("filter limits: round/pad/zerofill/precision clamp", "[filter][limits]
     REQUIRE(r->size() == 100000);
     REQUIRE(r->ends_with("42"));
     REQUIRE((*r)[0] == '0');
+    auto bc_bound = injamm::engine<BcIfData>("{{age | zerofill(100001)}}");
+    auto r_bound  = bc_bound.render(data);
+    REQUIRE(r_bound);
+    REQUIRE(r_bound->size() == 100000);
+    auto bc_neg = injamm::engine<BcIfData>("{{age | zerofill(-1)}}");
+    auto r_neg  = bc_neg.render(data);
+    REQUIRE(r_neg);
+    REQUIRE(*r_neg == "42");
   }
 }
 
