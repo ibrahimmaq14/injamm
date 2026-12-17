@@ -1333,6 +1333,7 @@ auto bc3 = injamm::engine<User>("a\n{{name}}\nb", true, false);
 - partial 数: 1,024（読み込み再帰深さ 64）
 - 文字列 `repeat`: 最大 10,000 回
 - `indent` 幅: 最大 1,000
-- `left` / `right` / `center` 幅: 最大 100,000
+- `left` / `right` / `center` / `pad` / `zerofill` 幅: 最大 100,000（超過はクランプ）
+- `round` / `precision` 精度: 最大 30（超過はクランプ）
 - `format` の幅・精度: 最大 65,535（std::format 実装の上限。超過は `invalid_format` エラー）
 - `-fno-exceptions` ビルドでは中間 OOM が trap に劣化する

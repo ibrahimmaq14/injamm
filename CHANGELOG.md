@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fix: round/pad/zerofill/precision フィルタに引数上限を設ける（#31）` — `round` の巨大精度による `pow10` 飽和（`-nan`）・長時間ループ、`pad` / `zerofill` の巨大確保を防ぐため、`pad` / `zerofill` 幅を 100,000、`round` / `precision` 精度を 30 にクランプするよう VM/NTTP (`filters.hpp`) と AOT (`codegen_helpers.hpp`) を統一。境界値の回帰テストを追加し、README / SYNTAX の実行限界を更新。
+
 - VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
 
 ## 2026-12-15

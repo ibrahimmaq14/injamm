@@ -2688,6 +2688,44 @@ TEST_CASE("float_filter: chaining", "[float_filter]") {
   REQUIRE(*result == "1234.57");
 }
 
+TEST_CASE("filter limits: round/pad/zerofill/precision clamp", "[filter][limits]") {
+  {
+    BcFloatData data{1.23};
+    auto        bc = injamm::engine<BcFloatData>("{{value | round(2147483647)}}");
+    auto        r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(r->size() == 32);
+    REQUIRE(r->starts_with("1.2"));
+    REQUIRE(r->find("nan") == std::string::npos);
+  }
+  {
+    BcFloatData data{1.23};
+    auto        bc = injamm::engine<BcFloatData>("{{value | precision(2147483647)}}");
+    auto        r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(r->size() == 32);
+    REQUIRE(r->starts_with("1.2"));
+  }
+  {
+    BcUser data{"x", 1};
+    auto   bc = injamm::engine<BcUser>("{{name | pad(2147483647)}}");
+    auto   r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(r->size() == 100000);
+    REQUIRE((*r)[0] == 'x');
+    REQUIRE((*r)[99999] == ' ');
+  }
+  {
+    BcIfData data{"x", 42};
+    auto     bc = injamm::engine<BcIfData>("{{age | zerofill(2147483647)}}");
+    auto     r  = bc.render(data);
+    REQUIRE(r);
+    REQUIRE(r->size() == 100000);
+    REQUIRE(r->ends_with("42"));
+    REQUIRE((*r)[0] == '0');
+  }
+}
+
 TEST_CASE("float_filter: abs zero", "[float_filter]") {
   BcFloatData data{0.0};
   auto        bc     = injamm::engine<BcFloatData>("{{value | abs}}");

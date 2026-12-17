@@ -65,6 +65,29 @@ int main() {
     filter_int_eq(s, 1);
     check(s == "false", "eq exponent out of long long range");
   }
+
+  // round / precision / pad / zerofill の引数上限
+  {
+    std::string s = "1.23";
+    filter_float_round(s, 2147483647);
+    check(s.size() == 32 && s.starts_with("1.2") && s.find("nan") == std::string::npos,
+          "round huge precision clamps");
+  }
+  {
+    std::string s = "1.23";
+    filter_float_precision(s, 2147483647);
+    check(s.size() == 32 && s.starts_with("1.2"), "precision huge arg clamps");
+  }
+  {
+    std::string s = "x";
+    filter_pad(s, 2147483647, " ");
+    check(s.size() == 100000 && s[0] == 'x' && s[99999] == ' ', "pad huge width clamps");
+  }
+  {
+    std::string s = "42";
+    filter_int_zerofill(s, 2147483647);
+    check(s.size() == 100000 && s.starts_with('0') && s.ends_with("42"), "zerofill huge width clamps");
+  }
   {
     std::string s = "1e2";
     filter_int_eq(s, 100);

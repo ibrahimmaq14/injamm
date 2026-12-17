@@ -202,6 +202,7 @@ inline void filter_indent(std::string& s, int n) {
 }
 
 inline void filter_pad(std::string& s, int n, std::string_view pad_str) {
+  if (n > injamm::detail::max_string_pad_width) n = injamm::detail::max_string_pad_width;
   if (n <= 0) return;
   if (static_cast<int>(s.size()) < n) {
     std::string_view use_pad = pad_str.empty() ? std::string_view{" "} : pad_str;
@@ -522,6 +523,7 @@ inline void filter_int_div(std::string& s, int n) {
 }
 
 inline void filter_float_precision(std::string& s, int n) {
+  if (n > injamm::detail::max_float_precision) n = injamm::detail::max_float_precision;
   double val = 0.0;
   auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val);
   if (ec == std::errc{}) {
@@ -535,6 +537,7 @@ inline void filter_float_precision(std::string& s, int n) {
 // precision < 0 → std::round で整数丸め（小数部除去）
 // precision >= 0 → pow10 倍して std::round → pow10 で割って固定小数点表示
 inline void filter_float_round(std::string& s, int precision) {
+  if (precision > injamm::detail::max_float_precision) precision = injamm::detail::max_float_precision;
   double val = 0.0;
   auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val);
   if (ec != std::errc{}) return;
@@ -1620,6 +1623,7 @@ inline void filter_int_numify(std::string& s) {
 }
 
 inline void filter_int_zerofill(std::string& s, int width) {
+  if (width > injamm::detail::max_string_pad_width) width = injamm::detail::max_string_pad_width;
   long long val = 0;
   if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
     auto digits_str = std::to_string(val);
