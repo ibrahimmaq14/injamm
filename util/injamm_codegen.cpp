@@ -3207,7 +3207,7 @@ class code_generator {
       case injamm::detail::string_filter::right:      emit("filter_right(_filtered, " + arg + ");"); break;
       case injamm::detail::string_filter::center:     emit("filter_center(_filtered, " + arg + ");"); break;
       case injamm::detail::string_filter::truncate:   emit("filter_truncate(_filtered, " + arg + ");"); break;
-      case injamm::detail::string_filter::substr:     emit("filter_substr(_filtered, " + arg + ", " + std::to_string(inst.operand3) + ");"); break;
+      case injamm::detail::string_filter::substr:     emit("filter_substr(_filtered, " + arg + ", " + std::to_string(static_cast<std::int32_t>(inst.operand3)) + ");"); break;
       case injamm::detail::string_filter::replace:    emit("filter_replace(_filtered, " + (lit1.empty() ? "\"\"" : lit1) + ", " + (lit2.empty() ? "\"\"" : lit2) + ");"); break;
       case injamm::detail::string_filter::default_value: emit("filter_default(_filtered, " + (lit1.empty() ? "\"\"" : lit1) + ");"); break;
       case injamm::detail::string_filter::to_json:    break; // resolve_filtered で処理済み

@@ -180,16 +180,16 @@ namespace injamm::detail {
   case string_filter::substr: {
     auto start  = entry.arg1;
     auto length = entry.arg2;
-    if (start >= 0 && static_cast<std::size_t>(start) < str.size()) {
-      if (length > 0 && static_cast<std::size_t>(start + length) < str.size()) {
-        str.erase(start + length);
-      }
-      if (start > 0) {
-        str.erase(0, start);
-      }
-    } else {
+    if (start < 0 || static_cast<std::size_t>(start) >= str.size()) {
       str.clear();
+      break;
     }
+    auto const pos = static_cast<std::size_t>(start);
+    if (length >= 0) {
+      auto const len = std::min(static_cast<std::size_t>(length), str.size() - pos);
+      str.erase(pos + len);
+    }
+    if (pos > 0) str.erase(0, pos);
     break;
   }
   case string_filter::replace: {

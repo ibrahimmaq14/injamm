@@ -1549,15 +1549,14 @@ inline void filter_truncate(std::string& s, int max_len) {
 }
 
 inline void filter_substr(std::string& s, int pos, int len) {
-  // VM (filters.hpp) と同一: 負の start → clear、len<=0 → 末尾残す
-  if (pos < 0) { s.clear(); return; }
-  if (pos >= static_cast<int>(s.size())) { s.clear(); return; }
-  if (len > 0 && pos + len < static_cast<int>(s.size())) {
-    s.erase(static_cast<std::size_t>(pos + len));
+  // VM (filters.hpp) と同一: 負の start → clear、負の len → 末尾まで、0 → 空
+  if (pos < 0 || static_cast<std::size_t>(pos) >= s.size()) { s.clear(); return; }
+  auto const p = static_cast<std::size_t>(pos);
+  if (len >= 0) {
+    auto const n = std::min(static_cast<std::size_t>(len), s.size() - p);
+    s.erase(p + n);
   }
-  if (pos > 0) {
-    s.erase(0, static_cast<std::size_t>(pos));
-  }
+  if (p > 0) s.erase(0, p);
 }
 
 /** @brief 数字列を右から 3 桁ごとにカンマ区切りする（numify 用） */
