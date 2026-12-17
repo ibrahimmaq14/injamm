@@ -1,6 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
+
 ## 2026-12-15
+
+- `fix: NTTP の {{#if x | filter}} がフィルタを無視する問題を修正（#23）` — `bytecode_ct_compile.hpp` の `if_else` コンパイルでフィルタ付き条件に `resolve_filtered` → `filter_*` → `emit_if_filtered` を発行し、VM と同じ判定を行うようにした。`{{#if !x | filter}}` の否定フラグも分岐本体の入れ替えで反映。フィルタ結果が偽になるケース（`eq` / `is_neg` / フィルタチェーン）、否定、文字列フィルタ（`default`）の回帰テストを追加。
 
 - `fix: VM の定数 if 最適化でスキップする分岐の閉じタグ検証を追加（#24）` — `bytecode_compile.hpp` の `skip_to_else_or_end` に期待する閉じタグキーとネストした開始タグのスタックを持たせ、`{{#if 0}}x{{/wrong}}` や `{{#if 1}}a{{else}}{{#foo}}x{{/bar}}{{/if}}` のような閉じタグ不一致を VM でも `syntax_error` にするようにした。`#break` / `#continue` / partial 参照をスキップ走査でブロック扱いしないよう整合性も修正。
 

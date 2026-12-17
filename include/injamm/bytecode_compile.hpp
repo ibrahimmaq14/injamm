@@ -830,6 +830,10 @@ class bc_compiler {
     if (nesting_depth_ >= max_nesting_depth) { bc_.error = error_ctx{pos_, error_code::syntax_error, "nesting too deep"}; return; }
     /** セクションキーをパイプ分割しセクションフィルタを検出する（ベースキー = parts[0]） */
     auto parts     = split_by_pipe(key);
+    if (parts.overflow) {
+      bc_.error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+      return;
+    }
     key            = parts[0];
     std::vector<section_filter_op> pipeline;
     for (std::size_t fi = 1; fi < parts.size(); ++fi) {
@@ -1192,6 +1196,11 @@ class bc_compiler {
     };
 
     auto expr_trimmed = trim_sv(expr_full);
+    auto parts        = split_by_pipe(expr_trimmed);
+    if (parts.overflow) {
+      bc_.error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+      return;
+    }
     auto emit_simple_logic = [&](bc_opcode op, std::string_view lhs, std::string_view rhs = {}) -> bool {
       lhs = trim_sv(lhs);
       rhs = trim_sv(rhs);
@@ -1227,8 +1236,7 @@ class bc_compiler {
       }
     }
 
-    /** フィルタチェーンの解析 */
-    auto parts = split_by_pipe(expr_full);
+    /** フィルタチェーンの解析（parts は上で分割済み） */
     auto expr = parts.empty() ? std::string_view{} : parts[0];
     std::vector<string_filter_entry> filters;
     std::vector<int_filter_entry> int_filters;
@@ -1457,6 +1465,10 @@ class bc_compiler {
         }
         auto key = trim_sv(tmpl_.substr(tag_start + 3, end - tag_start - 3));
         auto parts = split_by_pipe(key);
+        if (parts.overflow) {
+          bc_.error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+          return body_result::eof;
+        }
         auto actual_key = parts[0];
         std::vector<string_filter_entry> filters;
         std::vector<int_filter_entry> int_filters;
@@ -1572,13 +1584,16 @@ class bc_compiler {
         if (key.starts_with("if") && (key.size() == 2 || key[2] == ' ')) {
           auto expr = key.size() > 2 ? trim_sv(key.substr(3)) : std::string_view{};
           compile_if(expr, tag_start);
+          if (bc_.error.ec != error_code::none) return body_result::eof;
           continue;
         }
         if (parse_loop_kind(key)) {
           compile_at_section(key, tag_start);
+          if (bc_.error.ec != error_code::none) return body_result::eof;
           continue;
         }
         compile_section(key, tag_start);
+        if (bc_.error.ec != error_code::none) return body_result::eof;
         continue;
       }
 
@@ -1602,6 +1617,7 @@ class bc_compiler {
         } else {
           compile_inverted(key, tag_start);
         }
+        if (bc_.error.ec != error_code::none) return body_result::eof;
         continue;
       }
 
@@ -1644,6 +1660,10 @@ class bc_compiler {
           }
         }
         auto parts = split_by_pipe(effective_inner);
+        if (parts.overflow) {
+          bc_.error = error_ctx{tag_start, error_code::syntax_error, "too many filters"};
+          return body_result::eof;
+        }
         auto key = parts[0];
         std::vector<string_filter_entry> filters;
         std::vector<int_filter_entry> int_filters;
