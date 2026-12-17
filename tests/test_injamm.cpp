@@ -1526,6 +1526,30 @@ TEST_CASE("filter: json optional", "[filter][json]") {
   REQUIRE(*str == "\"ov\"");
 }
 
+TEST_CASE("filter: string literal with format filter", "[filter][format]") {
+  BcUser data{"hello", 42};
+  auto   bc     = injamm::engine<BcUser>("{{ \"abc\" | format(\"<5\") }}");
+  auto   result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "abc  ");
+}
+
+TEST_CASE("filter: string literal with json filter", "[filter][json]") {
+  BcUser data{"hello", 42};
+  auto   bc     = injamm::engine<BcUser>("{{{ \"abc\" | json }}}");
+  auto   result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(result->find("abc") != std::string::npos);
+}
+
+TEST_CASE("filter: string literal invalid format returns invalid_format", "[filter][format][error]") {
+  BcUser data{"hello", 42};
+  auto   bc     = injamm::engine<BcUser>("{{ \"abc\" | format(\".2c\") }}");
+  auto   result = bc.render(data);
+  REQUIRE_FALSE(result);
+  REQUIRE(result.error().ec == injamm::error_code::invalid_format);
+}
+
 TEST_CASE("filter: safe basic", "[filter][safe]") {
   BcUser data{"<b>bold</b>", 30};
   auto   bc     = injamm::engine<BcUser>("{{name | safe}}");

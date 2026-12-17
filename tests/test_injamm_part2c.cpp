@@ -256,6 +256,55 @@ TEST_CASE("bytecode load: filter literal mismatch rejected", "[bytecode_io][erro
   REQUIRE(result.error().ec == injamm::error_code::syntax_error);
 }
 
+TEST_CASE("bytecode load: literal filter key round-trip", "[bytecode_io][literal]") {
+  for (auto tmpl : {"{{ \"abc\" | format(\"<5\") }}", "{{{ \"a\\\"b\" | json }}}"}) {
+    auto        eng      = injamm::engine<BcRootData>(tmpl);
+    BcRootData  data{};
+    auto        expected = eng.render(data);
+    REQUIRE(expected.has_value());
+
+    std::stringstream ss;
+    REQUIRE(injamm::save_bytecode(eng.get_bytecode(), ss) == injamm::error_code::none);
+
+    auto loaded = injamm::load_bytecode<BcRootData>(ss);
+    REQUIRE(loaded.has_value());
+    injamm::engine<BcRootData> loaded_eng(std::move(*loaded));
+    auto                       result = loaded_eng.render(data);
+    REQUIRE(result.has_value());
+    REQUIRE(*result == *expected);
+  }
+}
+
+TEST_CASE("bytecode load: literal key referenced by emit_var rejected", "[bytecode_io][error][literal]") {
+  auto eng = injamm::engine<BcRootData>("{{ \"abc\" | format(\"<5\") }}");
+  auto bc  = eng.get_bytecode();
+
+  std::uint32_t literal_idx = UINT32_MAX;
+  for (std::uint32_t i = 0; i < bc.var_refs.size(); ++i) {
+    if (injamm::detail::parse_string_literal(bc.var_refs[i].key)) {
+      literal_idx = i;
+      break;
+    }
+  }
+  REQUIRE(literal_idx != UINT32_MAX);
+
+  bool changed = false;
+  for (auto& inst : bc.instructions) {
+    if (inst.op == injamm::detail::bc_opcode::emit_filtered) {
+      inst.op      = injamm::detail::bc_opcode::emit_var;
+      inst.operand = literal_idx;
+      changed      = true;
+    }
+  }
+  REQUIRE(changed);
+
+  std::stringstream ss;
+  REQUIRE(injamm::save_bytecode(bc, ss) == injamm::error_code::none);
+  auto result = injamm::load_bytecode<BcRootData>(ss);
+  REQUIRE_FALSE(result.has_value());
+  REQUIRE(result.error().ec == injamm::error_code::syntax_error);
+}
+
 TEST_CASE("bytecode load: invalid string filter", "[bytecode_io][error]") {
   injamm::detail::bytecode bc;
   bc.is_simple = false;

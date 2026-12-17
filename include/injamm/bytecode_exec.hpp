@@ -1758,10 +1758,35 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
     auto const& instr  = ex.bc_.instructions[pc];
     auto const& var_ref = ex.bc_.var_refs[instr.operand2];
     filtered.clear();
+    // コンパイル時事前計算済みフラグで判定（ループ不要）
+    bool use_json = (var_ref.filter_flags & 1) != 0;
+    bool use_chrono_format = (var_ref.filter_flags & 2) != 0;
+    std::string_view chrono_fmt;
+    if (use_chrono_format) {
+      for (auto const& f : var_ref.filters) {
+        if (f.filter == string_filter::format) { chrono_fmt = f.str_arg1; break; }
+      }
+    }
+    /** 文字列リテラルに実行時特殊処理フィルタ（format/json 等）を付けた場合、
+     *  コンパイル時に畳み込めずキー全体が引用符付きリテラルのまま渡ってくる。 */
+    bool literal_resolved = false;
+    if (!var_ref.is_size_ref) {
+      if (auto literal = parse_string_literal(var_ref.key)) {
+        if (use_json) {
+          json_serialize_value(filtered, std::string_view{*literal});
+        } else if (use_chrono_format) {
+          auto r = serialize_formatted(filtered, std::string_view{*literal}, chrono_fmt);
+          if (!r) return std::unexpected(r.error());
+        } else {
+          filtered = std::move(*literal);
+        }
+        literal_resolved = true;
+      }
+    }
     /** {{field.size | filter}}: base のサイズを filtered に載せ、後続フィルタへ渡す。
      *  v7 からは .size が is_size_ref（base 参照 + size 操作）へ正規化されるため、
      *  resolve_size_ref_value と同一規則で解決する。 */
-    bool size_resolved = false;
+    bool size_resolved = literal_resolved;
     if (var_ref.is_size_ref) {
       std::uint64_t sz = 0;
       auto rs = resolve_size_ref_value(ex, var_ref, [&](std::uint64_t v) { sz = v; });
@@ -1771,15 +1796,6 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       auto [ptr, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), sz);
       if (ec == std::errc{}) filtered.append(buf.data(), static_cast<std::size_t>(ptr - buf.data()));
       size_resolved = true;
-    }
-    // コンパイル時事前計算済みフラグで判定（ループ不要）
-    bool use_json = (var_ref.filter_flags & 1) != 0;
-    bool use_chrono_format = (var_ref.filter_flags & 2) != 0;
-    std::string_view chrono_fmt;
-    if (use_chrono_format) {
-      for (auto const& f : var_ref.filters) {
-        if (f.filter == string_filter::format) { chrono_fmt = f.str_arg1; break; }
-      }
     }
     bool found = false;
     filter_visitor serialize_field{filtered, use_json, use_chrono_format, chrono_fmt, found};
