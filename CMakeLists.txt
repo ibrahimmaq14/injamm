@@ -575,9 +575,9 @@ if(BUILD_UTIL)
     add_codegen_case(raw_parent_meta
       "{{#items}}{{#tags}}{{{loop.parent.size}}}{{/tags}}{{/items}}")
     add_codegen_case(filter_loop_meta_absent
-      "{{#items}}{{loop.index | upper}}{{/items}}")
+      "{{#items}}{{loop.index | add(1)}}{{/items}}")
     add_codegen_case(filter_parent_meta_absent
-      "{{#items}}{{#tags}}{{loop.parent.size | upper}}{{/tags}}{{/items}}")
+      "{{#items}}{{#tags}}{{loop.parent.size | add(1)}}{{/tags}}{{/items}}")
     add_codegen_case(vector_pair_loop_field
       "{{#pairs}}[{{loop.foo}}]{{/pairs}}" CasePairData)
     add_codegen_case(parent_size_root_field

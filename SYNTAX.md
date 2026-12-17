@@ -642,7 +642,8 @@ auto r = injamm::render<injamm::fixed_string(
 
 ループ変数は通常の変数と同様に `{{{loop.index}}}` / `{{&loop.key}}` の生出力や
 `{{loop.index | add(1)}}` / `{{loop.key | upper}}` のフィルタチェーンに渡せます
-（`loop.parent.*` も同様）。VM / NTTP の両方で動作します。
+（`loop.parent.*` も同様）。VM / NTTP で動作し、AOT でも既知の `loop.*` / `loop.parent.*`
+（`loop.key` 系を除く）は動作します。
 
 > **AOT (injamm_codegen) の制約**: `{{loop.key}}` と `{{loop.parent.key}}` はマップ反復キーが
 > 生成コードのループ文脈に存在しないため AOT 未対応です。emit・if・比較の右辺を含む全命令種別で
