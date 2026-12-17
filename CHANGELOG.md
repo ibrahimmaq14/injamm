@@ -1,6 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
+
 ## 2026-12-15
+
+- `fix: NTTP の {{#if x | filter}} がフィルタを無視する問題を修正（#23）` — `bytecode_ct_compile.hpp` の `if_else` コンパイルでフィルタ付き条件に `resolve_filtered` → `filter_*` → `emit_if_filtered` を発行し、VM と同じ判定を行うようにした。`{{#if !x | filter}}` の否定フラグも分岐本体の入れ替えで反映。フィルタ結果が偽になるケース（`eq` / `is_neg` / フィルタチェーン）、否定、文字列フィルタ（`default`）の回帰テストを追加。
+
+- `fix: VM の定数 if 最適化でスキップする分岐の閉じタグ検証を追加（#24）` — `bytecode_compile.hpp` の `skip_to_else_or_end` に期待する閉じタグキーとネストした開始タグのスタックを持たせ、`{{#if 0}}x{{/wrong}}` や `{{#if 1}}a{{else}}{{#foo}}x{{/bar}}{{/if}}` のような閉じタグ不一致を VM でも `syntax_error` にするようにした。`#break` / `#continue` / partial 参照をスキップ走査でブロック扱いしないよう整合性も修正。
+
+- `fix: json フィルタが文字列・map・vector を正しく JSON エンコードするよう修正（#25）` — VM/NTTP の `json_serialize_value` が `ct_glz_reflectable` 型にしか `glz::write_json` を使っていなかったのを `glz::write_supported<V, glz::JSON>` で判定するよう変更し、`std::string` / `std::vector` / `std::map` / `std::optional` なども JSON 化されるようにした。`const char*` は nullptr を `null`、非 null を JSON 文字列として扱う。AOT の `codegen_load_filtered_json` も同じ `glz::write_supported` 経路へ統一し、文字列・vector・map の回帰テストを VM/NTTP に追加。`std::optional<const char*>{nullopt}` が `null` ではなく空文字になっていたため optional を再帰展開する処理を追加し、`const char*`（nullptr 含む）と `std::optional`（nullopt 含む）の VM/NTTP/AOT 一致テストも追加。
 
 - `fix: 文字列リテラルに format/json フィルタを付けた場合の unknown_key を修正（#26）` — `bytecode_exec.hpp` の `do_resolve_filtered` で、コンパイル時に畳み込めないフィルタ付き文字列リテラル（キーが引用符付きリテラルのまま渡るケース）を文字列値として解決し、`json` / `format` の特殊処理も適用するようにした。不正 format は `invalid_format` を伝播する。AOT (`util/injamm_codegen.cpp`) の `resolve_filtered` もリテラルキーを直接ロードするよう対応。`bytecode_io.hpp` の var_ref 検証ではリテラルキーをフィルタ付き `resolve_filtered` 経路専用に限定し、他の命令からの参照・フラグ矛盾・フィルタなしを拒否する。VM/NTTP/AOT の回帰テストとバイトコード往復・改ざん検証テストを追加。
 

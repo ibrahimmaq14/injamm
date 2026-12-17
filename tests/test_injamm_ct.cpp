@@ -1574,6 +1574,50 @@ TEST_CASE("ct_if_filter_chain", "[injamm][ct]") {
   REQUIRE(*r == "yes");
 }
 
+TEST_CASE("ct_if_filter_false_when_raw_lhs_is_truthy", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if age | eq(25)}}yes{{else}}no{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 26});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "no");
+
+  auto constexpr tmpl_neg = injamm::fixed_string("{{#if age | is_neg}}neg{{else}}pos{{/if}}");
+  auto r2                 = injamm::render<tmpl_neg>(CtIfData{"t", 5});
+  REQUIRE(r2.has_value());
+  REQUIRE(*r2 == "pos");
+}
+
+TEST_CASE("ct_if_filter_chain_false", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if age | mod(4) | eq(3)}}yes{{else}}no{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 10});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "no");
+}
+
+TEST_CASE("ct_if_string_filter", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if name | default(\"x\")}}YES{{else}}NO{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"", 0});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "YES");
+}
+
+TEST_CASE("ct_if_filter_negated", "[injamm][ct][if]") {
+  auto constexpr tmpl = injamm::fixed_string("{{#if !age | eq(25)}}YES{{else}}NO{{/if}}");
+  auto r              = injamm::render<tmpl>(CtIfData{"t", 26});
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "YES");
+  auto r2 = injamm::render<tmpl>(CtIfData{"t", 25});
+  REQUIRE(r2.has_value());
+  REQUIRE(*r2 == "NO");
+
+  auto constexpr tmpl_noelse = injamm::fixed_string("{{#if !age | eq(25)}}YES{{/if}}");
+  auto r3                    = injamm::render<tmpl_noelse>(CtIfData{"t", 26});
+  REQUIRE(r3.has_value());
+  REQUIRE(*r3 == "YES");
+  auto r4 = injamm::render<tmpl_noelse>(CtIfData{"t", 25});
+  REQUIRE(r4.has_value());
+  REQUIRE(*r4 == "");
+}
+
 // ---- 比較フィルタ CT テスト ----
 
 TEST_CASE("ct_int_filter_ne", "[injamm][ct]") {
@@ -1748,6 +1792,55 @@ struct glz::meta<CtMapStructData> {
 };
 
 // ---- std::map CT レンダリング テスト ----
+
+TEST_CASE("ct_json_filter_string_vector_map", "[injamm][ct][json]") {
+  auto constexpr tmpl_str = injamm::fixed_string("{{{name | json}}}");
+  auto r_str              = injamm::render<tmpl_str>(CtUser{"a\"b<c>", 1});
+  REQUIRE(r_str.has_value());
+  REQUIRE(*r_str == "\"a\\\"b<c>\"");
+
+  auto constexpr tmpl_vec = injamm::fixed_string("{{{users | json}}}");
+  auto r_vec              = injamm::render<tmpl_vec>(CtUsersData{{{"A", 1}, {"B", 2}}});
+  REQUIRE(r_vec.has_value());
+  REQUIRE(*r_vec == "[{\"name\":\"A\",\"age\":1},{\"name\":\"B\",\"age\":2}]");
+
+  auto constexpr tmpl_map = injamm::fixed_string("{{{values | json}}}");
+  auto r_map              = injamm::render<tmpl_map>(CtMapIntData{{{"a", 1}, {"b", 2}}});
+  REQUIRE(r_map.has_value());
+  REQUIRE(*r_map == "{\"a\":1,\"b\":2}");
+}
+
+/** @brief NTTP json フィルタの char* / optional 経路テスト用データ */
+struct CtJsonOptionalData {
+  const char*                cp  = nullptr;
+  std::optional<const char*> ocp;
+  std::optional<std::string> osp;
+};
+
+template <>
+struct glz::meta<CtJsonOptionalData> {
+  static constexpr auto value = glz::object("cp", &CtJsonOptionalData::cp, "ocp", &CtJsonOptionalData::ocp,
+                                            "osp", &CtJsonOptionalData::osp);
+};
+
+TEST_CASE("ct_json_filter_char_pointer_optional", "[injamm][ct][json]") {
+  auto constexpr tmpl = injamm::fixed_string("{{{cp | json}}}|{{{ocp | json}}}|{{{osp | json}}}");
+
+  CtJsonOptionalData data{};
+  data.cp  = "a\"b";
+  data.ocp = std::optional<const char*>{nullptr};
+  data.osp = std::nullopt;
+  auto r   = injamm::render<tmpl>(data);
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "\"a\\\"b\"|null|null");
+
+  data.cp  = nullptr;
+  data.ocp = std::optional<const char*>("xyz");
+  data.osp = std::string{"ov"};
+  auto r2  = injamm::render<tmpl>(data);
+  REQUIRE(r2.has_value());
+  REQUIRE(*r2 == "null|\"xyz\"|\"ov\"");
+}
 
 TEST_CASE("ct_map_section_basic", "[injamm][ct][map]") {
   auto constexpr tmpl = injamm::fixed_string("{{#values}}{{loop.key}}={{this}} {{/values}}");
