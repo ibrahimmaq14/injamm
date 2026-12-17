@@ -1300,7 +1300,34 @@ inline void codegen_load_filtered(std::string& out, V const& v) {
 /** @brief to_json フィルタ用に値を _filtered へロードする */
 template <class V>
 inline void codegen_load_filtered_json(std::string& out, V const& v) {
+  out.clear();
+#if INJAMM_CODEGEN_HAS_GLAZE
+  using U = std::remove_cvref_t<V>;
+  if constexpr (injamm::detail::is_std_optional_v<U>) {
+    if (v.has_value()) {
+      codegen_load_filtered_json(out, *v);
+    } else {
+      out.append("null");
+    }
+  } else if constexpr (injamm::detail::char_pointer_v<U>) {
+    if (v) {
+      std::string_view const sv{v};
+      if constexpr (::glz::write_supported<std::string_view, ::glz::JSON>) {
+        (void)::glz::write_json(sv, out);
+      } else {
+        out.append(sv);
+      }
+    } else {
+      out.append("null");
+    }
+  } else if constexpr (::glz::write_supported<U, ::glz::JSON>) {
+    (void)::glz::write_json(v, out);
+  } else {
+    codegen_load_filtered(out, v);
+  }
+#else
   codegen_load_filtered(out, v);
+#endif
 }
 
 /** @brief format フィルタ用に型付き値をフォーマットして _filtered へロードする */

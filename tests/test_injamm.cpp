@@ -1451,6 +1451,81 @@ TEST_CASE("filter: json primitive", "[filter][json]") {
   REQUIRE(*result == "42");
 }
 
+TEST_CASE("filter: json string", "[filter][json]") {
+  BcUser data{"a\"b<c>", 42};
+  auto   bc     = injamm::engine<BcUser>("{{{name | json}}}");
+  auto   result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "\"a\\\"b<c>\"");
+}
+
+TEST_CASE("filter: json vector", "[filter][json]") {
+  BcUsersData data{{{"A", 1}, {"B", 2}}};
+  auto        bc     = injamm::engine<BcUsersData>("{{{users | json}}}");
+  auto        result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "[{\"name\":\"A\",\"age\":1},{\"name\":\"B\",\"age\":2}]");
+}
+
+/** @brief json フィルタの char* / optional 経路テスト用データ */
+struct BcJsonOptionalData {
+  const char*                cp  = nullptr;
+  std::optional<const char*> ocp;
+  std::optional<std::string> osp;
+};
+
+template <>
+struct glz::meta<BcJsonOptionalData> {
+  static constexpr auto value = glz::object("cp", &BcJsonOptionalData::cp, "ocp", &BcJsonOptionalData::ocp,
+                                            "osp", &BcJsonOptionalData::osp);
+};
+
+TEST_CASE("filter: json const char pointer", "[filter][json]") {
+  BcJsonOptionalData data{};
+  auto               bc = injamm::engine<BcJsonOptionalData>("{{{cp | json}}}");
+
+  data.cp    = "a\"b";
+  auto quote = bc.render(data);
+  REQUIRE(quote);
+  REQUIRE(*quote == "\"a\\\"b\"");
+
+  data.cp    = nullptr;
+  auto nullp = bc.render(data);
+  REQUIRE(nullp);
+  REQUIRE(*nullp == "null");
+}
+
+TEST_CASE("filter: json optional", "[filter][json]") {
+  BcJsonOptionalData data{};
+  auto               bc = injamm::engine<BcJsonOptionalData>("{{{ocp | json}}}");
+
+  data.ocp      = std::optional<const char*>{nullptr};
+  auto null_opt = bc.render(data);
+  REQUIRE(null_opt);
+  REQUIRE(*null_opt == "null");
+
+  data.ocp        = std::nullopt;
+  auto disengaged = bc.render(data);
+  REQUIRE(disengaged);
+  REQUIRE(*disengaged == "null");
+
+  data.ocp    = std::optional<const char*>("xyz");
+  auto value  = bc.render(data);
+  REQUIRE(value);
+  REQUIRE(*value == "\"xyz\"");
+
+  auto bc_str = injamm::engine<BcJsonOptionalData>("{{{osp | json}}}");
+  data.osp    = std::nullopt;
+  auto null_s = bc_str.render(data);
+  REQUIRE(null_s);
+  REQUIRE(*null_s == "null");
+
+  data.osp   = std::string{"ov"};
+  auto str   = bc_str.render(data);
+  REQUIRE(str);
+  REQUIRE(*str == "\"ov\"");
+}
+
 TEST_CASE("filter: safe basic", "[filter][safe]") {
   BcUser data{"<b>bold</b>", 30};
   auto   bc     = injamm::engine<BcUser>("{{name | safe}}");
@@ -2799,6 +2874,14 @@ struct glz::meta<BcMapMixedData> {
 };
 
 // ---- std::map セクション反復テスト ----
+
+TEST_CASE("filter: json map", "[filter][json]") {
+  BcMapIntData data{{{"a", 1}, {"b", 2}}};
+  auto         bc     = injamm::engine<BcMapIntData>("{{{values | json}}}");
+  auto         result = bc.render(data);
+  REQUIRE(result);
+  REQUIRE(*result == "{\"a\":1,\"b\":2}");
+}
 
 TEST_CASE("bc_map_section_basic", "[injamm][bc][map]") {
   auto         bc = injamm::engine<BcMapIntData>("{{#values}}{{loop.key}}={{this}} {{/values}}");
