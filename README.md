@@ -546,6 +546,8 @@ auto r3 = injamm::render<"{{title}}: {{status}}">(Task{"fix bug", Status::Active
 | `mul(n)` | n を乗算               | `{{age \| mul(10)}}` |
 | `div(n)` | n で除算（切捨）       | `{{age \| div(3)}}` |
 
+`add` / `sub` / `mul` の整数演算結果が 64bit 符号付き整数の範囲を超える場合は、`LLONG_MAX` / `LLONG_MIN` に飽和します。
+
 ### 浮動小数点フィルター
 
 | フィルタ | 説明 | 構文例 |

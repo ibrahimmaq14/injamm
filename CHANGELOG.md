@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fix: 整数フィルタ add/sub/mul の 64bit オーバーフローを飽和演算で解消する（#28）` — `filters.hpp` と `codegen_helpers.hpp` の整数 `add` / `sub` / `mul` が `long long` の符号付きオーバーフロー（UB）を起こしていたため、`int_filter_math.hpp` の飽和演算ヘルパで `LLONG_MAX` / `LLONG_MIN` にクランプするよう修正。VM / NTTP / AOT の回帰テストを追加し、README / SYNTAX に飽和仕様を明記。
+
 - VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
 
 ## 2026-12-15

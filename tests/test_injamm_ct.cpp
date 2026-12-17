@@ -1504,6 +1504,48 @@ TEST_CASE("ct_int_filter_zerofill LLONG_MIN", "[injamm][ct]") {
   REQUIRE(*r == "-000009223372036854775808");
 }
 
+TEST_CASE("ct_int_filter add/sub/mul overflow saturates", "[injamm][ct]") {
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | add(1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MAX});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | add(-1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "-9223372036854775808");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | sub(1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "-9223372036854775808");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | sub(-1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MAX});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | mul(2)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MAX});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+    auto r2 = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r2.has_value());
+    REQUIRE(*r2 == "-9223372036854775808");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | mul(-1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+  }
+}
+
 TEST_CASE("ct_int_filter_add", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{age | add(5)}}");
   auto r              = injamm::render<tmpl>(CtIfData{"t", 10});

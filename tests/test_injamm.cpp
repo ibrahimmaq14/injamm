@@ -2216,6 +2216,53 @@ TEST_CASE("int_filter: zerofill LLONG_MIN", "[int_filter]") {
   REQUIRE(*result == "-000009223372036854775808");
 }
 
+TEST_CASE("int_filter: add/sub/mul overflow saturates", "[int_filter]") {
+  BcLlData max_v{LLONG_MAX};
+  BcLlData min_v{LLONG_MIN};
+  {
+    auto bc = injamm::engine<BcLlData>("{{val | add(1)}}");
+    auto r  = bc.render(max_v);
+    REQUIRE(r);
+    REQUIRE(*r == "9223372036854775807");
+    auto r2 = bc.render(BcLlData{LLONG_MIN});
+    REQUIRE(r2);
+    REQUIRE(*r2 == "-9223372036854775807");
+  }
+  {
+    auto bc = injamm::engine<BcLlData>("{{val | add(-1)}}");
+    auto r  = bc.render(min_v);
+    REQUIRE(r);
+    REQUIRE(*r == "-9223372036854775808");
+  }
+  {
+    auto bc = injamm::engine<BcLlData>("{{val | sub(1)}}");
+    auto r  = bc.render(min_v);
+    REQUIRE(r);
+    REQUIRE(*r == "-9223372036854775808");
+  }
+  {
+    auto bc = injamm::engine<BcLlData>("{{val | sub(-1)}}");
+    auto r  = bc.render(max_v);
+    REQUIRE(r);
+    REQUIRE(*r == "9223372036854775807");
+  }
+  {
+    auto bc = injamm::engine<BcLlData>("{{val | mul(2)}}");
+    auto r  = bc.render(max_v);
+    REQUIRE(r);
+    REQUIRE(*r == "9223372036854775807");
+    auto r2 = bc.render(min_v);
+    REQUIRE(r2);
+    REQUIRE(*r2 == "-9223372036854775808");
+  }
+  {
+    auto bc = injamm::engine<BcLlData>("{{val | mul(-1)}}");
+    auto r  = bc.render(min_v);
+    REQUIRE(r);
+    REQUIRE(*r == "9223372036854775807");
+  }
+}
+
 // ---- 比較フィルタ プレースホルダテスト ----
 
 TEST_CASE("int_filter: ne true", "[int_filter]") {
