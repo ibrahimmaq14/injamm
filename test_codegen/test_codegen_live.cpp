@@ -59,6 +59,8 @@
 #include "case_filter_negative_arg.hpp"
 #include "case_root_paths.hpp"
 #include "case_constfold_mixed.hpp"
+#include "case_filter_literal_format.hpp"
+#include "case_filter_literal_json.hpp"
 #include "case_cmp_unsigned_mix.hpp"
 #include "case_cmp_optional_u64.hpp"
 #include "case_cmp_u64_literal_near.hpp"
@@ -245,6 +247,7 @@
 #include "case_string_at_section.hpp"
 #include "case_string_view_section.hpp"
 #include "case_string_ptr_section.hpp"
+#include "case_json_optional.hpp"
 #include "case_string_control_guard.hpp"
 #include "case_string_continue_guard.hpp"
 #include "case_string_take_control_guard.hpp"
@@ -326,6 +329,12 @@ int main() {
   CaseStringPointerData ptr_data;
   CaseStringPointerData empty_ptr_data{.text_ptr = ""};
   CaseStringPointerData null_ptr_data{.text_ptr = nullptr};
+  CaseJsonData          json_data;
+  CaseJsonData          json_data2;
+  json_data2.ptr     = "a\"b";
+  json_data2.opt_ptr = std::optional<const char*>("xyz");
+  json_data2.opt_str = std::string{"ov"};
+  json_data2.nums.clear();
   CaseData d_low = d;
   d_low.qty = 2;
   CaseData d_high = d;
@@ -489,6 +498,16 @@ int main() {
                     "",
                     null_ptr_data,
     [](auto const& data) { return generated::case_string_ptr_section(data); });
+  live_expect_check("json optional types",
+                    "{{{ptr|json}}}|{{{null_ptr|json}}}|{{{opt_ptr|json}}}|{{{opt_str|json}}}|{{{nums|json}}}",
+                    "\"abc\"|null|null|null|[1,2]",
+                    json_data,
+    [](auto const& data) { return generated::case_json_optional(data); });
+  live_expect_check("json optional types engaged",
+                    "{{{ptr|json}}}|{{{null_ptr|json}}}|{{{opt_ptr|json}}}|{{{opt_str|json}}}|{{{nums|json}}}",
+                    "\"a\\\"b\"|null|\"xyz\"|\"ov\"|[]",
+                    json_data2,
+    [](auto const& data) { return generated::case_json_optional(data); });
   live_check("string control guard", "{{#items}}{{#name}}{{#break}}{{name}}{{/name}}X{{/items}}", d, d_empty,
     [](auto const& data) { return generated::case_string_control_guard(data); });
   live_check("string continue guard", "{{#items}}{{#name}}{{#continue}}{{name}}{{/name}}Y{{/items}}", d, d_empty,
@@ -542,6 +561,10 @@ int main() {
     [](auto const& data) { return generated::case_root_paths(data); });
   live_expect_check("constant fold mixed order", "{{ \"3\" | add(1) | repeat(2) }}", "44", d, d,
     [](auto const& data) { return generated::case_constfold_mixed(data); });
+  live_expect_check("filter literal format", "{{ \"abc\" | format(\"5\") }}", "abc  ", d, d,
+    [](auto const& data) { return generated::case_filter_literal_format(data); });
+  live_check("filter literal json", "{{{ \"abc\" | json }}}", d, d,
+    [](auto const& data) { return generated::case_filter_literal_json(data); });
   {
     CaseUnsignedData u;
     live_expect_check("compare unsigned mix",

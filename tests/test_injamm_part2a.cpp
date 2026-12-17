@@ -414,6 +414,24 @@ TEST_CASE("bc_const_if_0_else_inverted_renders", "[injamm][const_if]") {
   CHECK(*r == "inv");
 }
 
+TEST_CASE("bc_const_if_0_mismatched_close_error", "[injamm][const_if][syntax]") {
+  /** スキップされる then 節でも閉じタグ名の不一致は構文エラー */
+  BcIfData data{"alice", 0};
+  auto     bc = injamm::engine<BcIfData>("{{#if 0}}x{{/wrong}}");
+  auto     r  = bc.render(data);
+  REQUIRE_FALSE(r.has_value());
+  CHECK(r.error().ec == injamm::error_code::syntax_error);
+}
+
+TEST_CASE("bc_const_if_1_else_nested_mismatch_error", "[injamm][const_if][syntax]") {
+  /** スキップされる else 節内の入れ子セクションの閉じタグ不一致も構文エラー */
+  BcIfData data{"alice", 0};
+  auto     bc = injamm::engine<BcIfData>("{{#if 1}}a{{else}}{{#foo}}x{{/bar}}{{/if}}");
+  auto     r  = bc.render(data);
+  REQUIRE_FALSE(r.has_value());
+  CHECK(r.error().ec == injamm::error_code::syntax_error);
+}
+
 TEST_CASE("bc_mismatched_close_section_error", "[injamm][syntax]") {
   /** {{#a}}...{{/b}} のような閉じタグ取り違えは構文エラー */
   BcIfData data{"alice", 0};

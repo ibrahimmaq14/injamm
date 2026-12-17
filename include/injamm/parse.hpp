@@ -597,6 +597,7 @@ struct pipe_parts {
   static constexpr std::size_t            max_parts = 5; /**< 変数名 + 最大4フィルタ */
   std::array<std::string_view, max_parts> data{};
   std::size_t                             count = 0;
+  bool                                    overflow = false;
 
   [[nodiscard]] constexpr std::string_view const& operator[](std::size_t i) const noexcept { return data[i]; }
   [[nodiscard]] constexpr std::size_t             size() const noexcept { return count; }
@@ -612,7 +613,7 @@ struct pipe_parts {
   pipe_parts  result;
   std::size_t start = 0;
   char        quote = 0; /**< 文字列引数内の '|' を区切りとして扱わないための引用符状態 */
-  for (std::size_t pos = 0; pos < input.size() && result.count < pipe_parts::max_parts; ++pos) {
+  for (std::size_t pos = 0; pos < input.size(); ++pos) {
     char const c = input[pos];
     if (quote != 0) {
       /** エスケープされた引用符は文字列を閉じない */
@@ -629,7 +630,11 @@ struct pipe_parts {
     }
     if (c == '|') {
       result.data[result.count++] = trim_sv(input.substr(start, pos - start));
-      start                       = pos + 1;
+      if (result.count == pipe_parts::max_parts) {
+        result.overflow = true;
+        return result;
+      }
+      start = pos + 1;
     }
   }
   if (start < input.size() && result.count < pipe_parts::max_parts)

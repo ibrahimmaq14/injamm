@@ -3118,7 +3118,6 @@ class code_generator {
     }
     else if (op == bc::opcode::resolve_filtered) {
       auto const& ref = bc.var_refs[inst.operand2];
-      auto access = resolve_value_access(ref);
       bool use_json = (ref.filter_flags & 1) != 0;
       cur_filter_ref_ = &ref;
       filter_str_pos_ = 0;
@@ -3140,6 +3139,14 @@ class code_generator {
           emit("codegen_load_filtered(_filtered, " + acc + ");");
         }
       };
+      /** 文字列リテラルキー（{{ "abc" | format("<5") }}）: 値解決せずリテラル自体を _filtered にロードする */
+      if (!ref.is_size_ref) {
+        if (auto const literal = injamm::detail::parse_string_literal(ref.key)) {
+          emit_resolve_load("std::string_view(" + cpp_string(*literal) + ", " + std::to_string(literal->size()) + ")");
+          return;
+        }
+      }
+      auto access = resolve_value_access(ref);
       auto const special_kind = injamm::detail::classify_special_var(ref.key);
       if (!ref.is_explicit_root && special_kind != injamm::detail::special_var_kind::none &&
           std::string_view{ref.key}.starts_with("loop.")) {
@@ -3360,7 +3367,13 @@ public:
         /** AOT のメンバーアクセス式（data.<key> / v.<key>）へ直接展開される参照キーは
          *  純粋な C++ 識別子ドットパス（ident(.ident)*、単独 this 除く）のみ許可する。
          *  配列添字（guests.0）や任意の C++ トークンを含むキーの識別子注入を防ぐ。 */
-        if (!injamm::detail::is_valid_cpp_dotted_path(ref.key, /*allow_this=*/true)) {
+        bool const literal_key = injamm::detail::parse_string_literal(ref.key).has_value();
+        if (literal_key) {
+          if ((ref.filters.empty() && ref.int_filters.empty() && ref.float_filters.empty()) || ref.is_explicit_root ||
+              ref.binding_first || ref.is_size_ref || ref.is_loop_parent || ref.section_op_count != 0) {
+            return "{{" + ref.key + "}} (不正な文字列リテラル参照)";
+          }
+        } else if (!injamm::detail::is_valid_cpp_dotted_path(ref.key, /*allow_this=*/true)) {
           return "{{" + ref.key + "}} (不正な C++ 識別子・ドットパス)";
         }
         /** {{loop.key}} / {{loop.parent.key}}: map 反復キーがループ文脈に存在しないため

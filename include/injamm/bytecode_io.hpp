@@ -970,7 +970,17 @@ inline bool is_valid_var_ref_metadata(bc_var_ref const& ref) noexcept {
   if (ref.root_fallback > root_fb_unproven) return false;
   if (!is_valid_compare_operand_kind(ref.compare_rhs_kind)) return false;
   if (ref.filter_flags > 3) return false;
-  if (!is_valid_vm_ref_path(ref.key, /*allow_at=*/true, /*allow_this=*/true)) return false;
+  bool const literal_key = parse_string_literal(ref.key).has_value();
+  if (!literal_key && !is_valid_vm_ref_path(ref.key, /*allow_at=*/true, /*allow_this=*/true)) return false;
+  if (literal_key) {
+    /** リテラルキーはフィルタ付き resolve_filtered 経路専用:
+     *  矛盾フラグ・フィルタなしリテラルを拒否する */
+    if (ref.is_explicit_root || ref.binding_first || ref.is_size_ref || ref.is_loop_parent ||
+        ref.section_op_count != 0 || ref.compare_rhs_kind != compare_operand_kind::none) {
+      return false;
+    }
+    if (ref.filters.empty() && ref.int_filters.empty() && ref.float_filters.empty()) return false;
+  }
 
   bool const actual_dot = (ref.key.find('.') != std::string::npos);
   if (ref.has_dot != actual_dot) return false;
@@ -1018,6 +1028,10 @@ inline error_code validate_bc_one(bytecode const& b) {
     auto const n_ins = b.instructions.size();
     auto const n_par = b.partial_entries.size();
 
+    auto const is_literal_key = [&](std::uint32_t idx) {
+      return idx < n_var && parse_string_literal(b.var_refs[idx].key).has_value();
+    };
+
     for (auto const& ref : b.var_refs) {
       if (!is_valid_var_ref_metadata(ref)) return error_code::syntax_error;
     }
@@ -1041,6 +1055,7 @@ inline error_code validate_bc_one(bytecode const& b) {
         case bc_opcode::emit_litvar:
         case bc_opcode::emit_litvar_raw:
           if (inst.operand >= n_lit || inst.operand2 >= n_var) return error_code::syntax_error;
+          if (is_literal_key(inst.operand2)) return error_code::syntax_error;
           if (b.var_refs[inst.operand2].is_size_ref) return error_code::syntax_error;  // .size は専用命令経路のみ
           if (b.var_refs[inst.operand2].compare_rhs_kind != compare_operand_kind::none) return error_code::syntax_error;
           break;
@@ -1049,6 +1064,7 @@ inline error_code validate_bc_one(bytecode const& b) {
         case bc_opcode::emit_at_root_field:
         case bc_opcode::emit_at_root_field_raw:
           if (inst.operand >= n_var) return error_code::syntax_error;
+          if (is_literal_key(inst.operand)) return error_code::syntax_error;
           if (b.var_refs[inst.operand].is_size_ref) return error_code::syntax_error;   // emit_var_size 専用
           if (b.var_refs[inst.operand].compare_rhs_kind != compare_operand_kind::none) return error_code::syntax_error;
           break;
@@ -1060,6 +1076,7 @@ inline error_code validate_bc_one(bytecode const& b) {
         case bc_opcode::emit_section:
         case bc_opcode::emit_inverted: {
           if (inst.operand2 >= n_var) return error_code::syntax_error;
+          if (is_literal_key(inst.operand2)) return error_code::syntax_error;
           if (b.var_refs[inst.operand2].compare_rhs_kind != compare_operand_kind::none) return error_code::syntax_error;
           if (!jump_ok(inst.operand)) return error_code::syntax_error;
           if (inst.operand3 != 0 && !jump_ok(inst.operand3)) return error_code::syntax_error;
@@ -1073,10 +1090,13 @@ inline error_code validate_bc_one(bytecode const& b) {
         case bc_opcode::emit_if_not:
         case bc_opcode::emit_if_filtered:
           if (inst.operand2 >= n_var) return error_code::syntax_error;
+          /** リテラルキーは resolve_filtered 後の emit_if_filtered のみ許容 */
+          if (inst.op != bc_opcode::emit_if_filtered && is_literal_key(inst.operand2)) return error_code::syntax_error;
           if (b.var_refs[inst.operand2].compare_rhs_kind != compare_operand_kind::none) return error_code::syntax_error;
           if (!jump_ok(inst.operand)) return error_code::syntax_error;
           if ((inst.op == bc_opcode::emit_if_or || inst.op == bc_opcode::emit_if_and) &&
-              (inst.operand3 >= n_var || b.var_refs[inst.operand3].compare_rhs_kind != compare_operand_kind::none)) {
+              (inst.operand3 >= n_var || is_literal_key(inst.operand3) ||
+               b.var_refs[inst.operand3].compare_rhs_kind != compare_operand_kind::none)) {
             return error_code::syntax_error;
           }
           if (++nesting > 256) return error_code::syntax_error;
@@ -1089,6 +1109,7 @@ inline error_code validate_bc_one(bytecode const& b) {
         case bc_opcode::emit_if_lt:
         case bc_opcode::emit_if_lte:
           if (inst.operand2 >= n_var) return error_code::syntax_error;
+          if (is_literal_key(inst.operand2)) return error_code::syntax_error;
           if (!jump_ok(inst.operand)) return error_code::syntax_error;
           if (!is_valid_compare_ref(b.var_refs[inst.operand2])) return error_code::syntax_error;
           if (++nesting > 256) return error_code::syntax_error;
@@ -1222,10 +1243,12 @@ inline error_code validate_bc_one(bytecode const& b) {
      *  すべて照合し、孤立した filter_* 命令も拒否する。 */
     {
       std::vector<std::uint8_t> covered(n_ins, 0);
+      std::vector<std::uint8_t> literal_resolved(n_var, 0);
       for (std::size_t i = 0; i < n_ins; ++i) {
         auto const& inst = b.instructions[i];
         if (inst.op != bc_opcode::resolve_filtered) continue;
         auto const& ref   = b.var_refs[inst.operand2];
+        if (is_literal_key(inst.operand2)) literal_resolved[inst.operand2] = 1;
         auto const  count = static_cast<std::size_t>(inst.operand);
         /** count 件のフィルタ命令 + 終端命令（emit_filtered/_raw/emit_if_filtered）が必要 */
         if (count > n_ins || i + count + 1 >= n_ins) return error_code::syntax_error;
@@ -1323,6 +1346,11 @@ inline error_code validate_bc_one(bytecode const& b) {
         auto const op = b.instructions[i].op;
         if ((op == bc_opcode::filter_string || op == bc_opcode::filter_int || op == bc_opcode::filter_float) &&
             !covered[i]) {
+          return error_code::syntax_error;
+        }
+        /** リテラルキーの emit_if_filtered は resolve_filtered の終端のみ許容 */
+        if (op == bc_opcode::emit_if_filtered && is_literal_key(b.instructions[i].operand2) &&
+            !literal_resolved[b.instructions[i].operand2]) {
           return error_code::syntax_error;
         }
       }
