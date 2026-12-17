@@ -433,10 +433,10 @@ int run_binding_regression_checks() {
   live_check_3backends<"{{#items}}{{#if name == loop.foo}}Y{{else}}N{{/if}}{{/items}}">(
       "unknown loop.foo compare rhs absent yields false", "NN", bind_d,
       [](auto const& data) { return generated::case_loop_unknown_cmp_rhs(data); });
-  live_check_error_3backends<"{{#items}}{{loop.index.size}}{{/items}}">(
+  live_check_error_3backends<"{{#items}}{{loop.index.size | add(1)}}{{/items}}">(
       "loop.index.size returns unknown_key across all backends", injamm::error_code::unknown_key, bind_d,
       [](auto const& data) { return generated::case_loop_index_size_err(data); });
-  live_check_error_3backends<"{{#groups}}{{#items}}{{loop.parent.index.size}}{{/items}}{{/groups}}">(
+  live_check_error_3backends<"{{#groups}}{{#items}}{{loop.parent.index.size | add(1)}}{{/items}}{{/groups}}">(
       "loop.parent.index.size returns unknown_key across all backends", injamm::error_code::unknown_key, bind_d,
       [](auto const& data) { return generated::case_loop_parent_index_size_err(data); });
 

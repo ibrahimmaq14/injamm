@@ -854,7 +854,7 @@ int main() {
                        pair_d, pair_d2,
     [](auto const& data) { return generated::case_vector_pair_loop_field(data); });
   live_check("loop.parent.size falls back to real root field",
-                       "{{loop.parent.size}}",
+                       "{{loop.parent.size | add(1)}}",
                        parent_size_d, parent_size_d2,
     [](auto const& data) { return generated::case_parent_size_root_field(data); });
   live_generated_check("loop.parent.size root field explicit value", "REALSIZE", parent_size_d,

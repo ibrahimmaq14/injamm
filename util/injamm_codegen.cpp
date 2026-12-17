@@ -469,6 +469,7 @@ class code_generator {
    *  @details loop_unknown / lp_unknown は VM では通常フィールドとして走査されるため、
    *          ループのインデックス形式（_iN/_sizeN）を必要としない。 */
   static bool uses_known_loop_meta(bc::var_ref const& ref) {
+    if (ref.is_size_ref) return false;
     auto const kind = classify_loop_parent_meta(ref);
     if (kind != loop_parent_meta_kind::none && kind != loop_parent_meta_kind::unknown) return true;
     if (ref.is_explicit_root || !std::string_view{ref.key}.starts_with("loop.")) return false;
@@ -538,7 +539,7 @@ class code_generator {
 
   /** @brief 既知 loop.* / loop.parent.* メタ値をループ文脈式から解決する（未知・未対応は nullopt） */
   std::optional<loop_meta_ref> resolve_loop_meta_ref(bc::var_ref const& ref) const {
-    if (ref.is_explicit_root) return std::nullopt;
+    if (ref.is_explicit_root || ref.is_size_ref) return std::nullopt;
     if (ref.is_loop_parent) {
       auto const kind = classify_loop_parent_meta(ref);
       if (kind == loop_parent_meta_kind::none || kind == loop_parent_meta_kind::unknown) return std::nullopt;
@@ -615,8 +616,8 @@ class code_generator {
   /** @brief loop.parent.* / bare loop.* の emit を VM の解決規則で生成する
    *  @details VM handle_emit_var は is_loop_parent 参照を親ループのメタデータとして解決し、
    *          親ループが無ければ値側のフィールド走査へフォールバックする。
-   *          bare loop.*（loop.index 等の既知メタを含む）はメタデータ解決せず
-   *          フィールド走査のみ（通常 emit は emit_at_* へ脱糖されるため raw のみ到達）。
+   *          既知の loop.* メタ（loop.index 等）もループ文脈から解決し、ループ外時のみ
+   *          値側のフィールド走査へフォールバックする（通常 emit は emit_at_* へ脱糖されるため raw のみ到達）。
    *  @return 生成した場合は true（呼び出し側は通常の emit をスキップする）
    */
   bool emit_loop_parent_value(bc::var_ref const& ref, bool raw) {
@@ -3233,9 +3234,23 @@ class code_generator {
           auto const stat = "_lf_stat" + std::to_string(++lambda_seq_);
           emit("auto " + stat + " = [&]() -> std::expected<void, injamm::error_ctx> {");
           ++indent_;
-          emit("if (!(" + meta->loop + ".active)) return std::unexpected(injamm::error_ctx{.ec = injamm::error_code::unknown_key});");
+          emit("if (" + meta->loop + ".active) {");
+          ++indent_;
           emit_resolve_load(meta->value);
           emit("return {};");
+          --indent_;
+          emit("}");
+          emit("return " + cgns_name() + "::cg_loop_get_" + hex_encode(ref.key) + "(" + value_expr() + ", " + value_expr() +
+               ", [&](const auto& _lv) -> std::expected<void, injamm::error_ctx> {");
+          ++indent_;
+          emit_resolve_load("_lv");
+          emit("return {};");
+          --indent_;
+          emit("}, [&]() -> std::expected<void, injamm::error_ctx> {");
+          ++indent_;
+          emit("return std::unexpected(injamm::error_ctx{.ec = injamm::error_code::unknown_key});");
+          --indent_;
+          emit("});");
           --indent_;
           emit("}();");
           emit("if (!" + stat + ") " + error_return_statement(stat));
