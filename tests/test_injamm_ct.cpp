@@ -677,10 +677,10 @@ TEST_CASE("ct_at_var_raw_and_filtered", "[injamm][ct]") {
   data.users.push_back(CtUser{"b", 2});
   data.users.push_back(CtUser{"c", 3});
   {
-    auto constexpr tmpl = injamm::fixed_string("{{#users}}{{{loop.index}}}/{{&loop.index1}};{{/users}}");
+    auto constexpr tmpl = injamm::fixed_string("{{#users}}{{{loop.index}}}/{{&loop.index1}}/{{{loop.size}}}/{{&loop.size}};{{/users}}");
     auto r              = injamm::render<tmpl>(data);
     REQUIRE(r.has_value());
-    REQUIRE(*r == "0/1;1/2;2/3;");
+    REQUIRE(*r == "0/1/3/3;1/2/3/3;2/3/3/3;");
   }
   {
     auto constexpr tmpl = injamm::fixed_string("{{#users}}{{loop.index | add(1)}}:{{loop.size | add(10)}}:{{loop.is_first | upper}};{{/users}}");

@@ -1827,8 +1827,9 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
     case special_var_kind::loop_is_odd:
     case special_var_kind::lp_is_odd:     return emit(lp->index % 2 == 1);
     case special_var_kind::loop_key:
-    case special_var_kind::lp_key:
       if (lp->key.empty()) return emit(lp->index);
+      return emit(std::string_view{lp->key});
+    case special_var_kind::lp_key:
       return emit(std::string_view{lp->key});
     default:
       return false;
