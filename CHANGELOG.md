@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fix: loop.* / loop.parent.* メタデータの生出力・フィルタ付き出力を VM / NTTP で解決する（#27）` — `bytecode_exec.hpp` の `emit_var` / `emit_litvar` / `is_simple` 高速パスおよび `do_resolve_filtered` で既知の `loop.*` / `loop.parent.*` メタデータをループ状態から出力・シリアライズするようにした。`{{{loop.index}}}` / `{{&loop.index}}` / `{{loop.index | add(1)}}` / `{{{loop.key}}}` / `{{loop.key | upper}}` が空・`unknown_key` にならず描画される。VM / NTTP の回帰テストと `SYNTAX.md` のループ変数説明を追加。
+
 - VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
 
 ## 2026-12-15

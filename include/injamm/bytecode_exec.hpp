@@ -628,6 +628,51 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
     }
   }
 
+  /** @brief 現在ループの loop.* 変数の解決。解決できれば true を返す（kind はコンパイル時分類済み） */
+  static bool resolve_loop_var(bc_executor const& ex, special_var_kind kind, bool raw) {
+    if (!ex.loop_) return false;
+    auto lp = ex.loop_;
+    switch (kind) {
+    case special_var_kind::loop_index:
+      append_number(ex.out_, lp->index);
+      return true;
+    case special_var_kind::loop_index1:
+      append_number(ex.out_, lp->index + 1);
+      return true;
+    case special_var_kind::loop_size:
+      append_number(ex.out_, lp->count);
+      return true;
+    case special_var_kind::loop_is_first:
+      if (!hot_append(ex.out_, lp->index == 0 ? "true" : "false")) return false;
+      return true;
+    case special_var_kind::loop_is_last:
+      if (!hot_append(ex.out_, (lp->index + 1 == lp->count) ? "true" : "false")) return false;
+      return true;
+    case special_var_kind::loop_is_even:
+      if (!hot_append(ex.out_, (lp->index % 2 == 0) ? "true" : "false")) return false;
+      return true;
+    case special_var_kind::loop_is_odd:
+      if (!hot_append(ex.out_, (lp->index % 2 == 1) ? "true" : "false")) return false;
+      return true;
+    case special_var_kind::loop_key:
+      if (!lp->key.empty()) {
+        if (raw) { if (!hot_append(ex.out_, lp->key)) return false; } else { if (!html_escape_into(ex.out_, lp->key)) return false; }
+      } else {
+        append_number(ex.out_, lp->index);
+      }
+      return true;
+    default:
+      return false;
+    }
+  }
+
+  /** @brief loop / loop.parent メタ変数の出力をコンパイル時分類に応じて解決する */
+  static bool resolve_loop_special(bc_executor const& ex, bc_var_ref const& ref, bool raw) {
+    if (ref.is_explicit_root) return false;
+    return ref.is_loop_parent ? resolve_loop_parent_var(ex, ref.special, raw)
+                              : resolve_loop_var(ex, ref.special, raw);
+  }
+
   /**
    * @brief 変数参照の truthiness を評価する共通実装
    * @details special kind のコンパイル時分類により this / loop.* / loop.parent.* を
@@ -1754,6 +1799,42 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
     if (ec == std::errc{}) out.append(buf.data(), static_cast<std::size_t>(ptr - buf.data()));
   }
 
+  /** @brief loop / loop.parent メタ変数をフィルタ入力文字列へシリアライズする */
+  static std::expected<bool, error_ctx> resolve_loop_special_filtered(
+      bc_executor const& ex, bc_var_ref const& ref, std::string& filtered,
+      bool use_json, bool use_chrono_format, std::string_view chrono_fmt) {
+    if (ref.is_explicit_root || !ex.loop_) return false;
+    auto* lp = ref.is_loop_parent ? ex.loop_->parent : ex.loop_;
+    if (!lp) return false;
+    auto emit = [&](auto const& value) -> std::expected<bool, error_ctx> {
+      auto r = serialize_for_filter(filtered, value, use_json, use_chrono_format, chrono_fmt);
+      if (!r) return std::unexpected(r.error());
+      return true;
+    };
+    switch (ref.special) {
+    case special_var_kind::loop_index:
+    case special_var_kind::lp_index:      return emit(lp->index);
+    case special_var_kind::loop_index1:
+    case special_var_kind::lp_index1:     return emit(lp->index + 1);
+    case special_var_kind::loop_size:
+    case special_var_kind::lp_size:       return emit(lp->count);
+    case special_var_kind::loop_is_first:
+    case special_var_kind::lp_is_first:   return emit(lp->index == 0);
+    case special_var_kind::loop_is_last:
+    case special_var_kind::lp_is_last:    return emit(lp->index + 1 == lp->count);
+    case special_var_kind::loop_is_even:
+    case special_var_kind::lp_is_even:    return emit(lp->index % 2 == 0);
+    case special_var_kind::loop_is_odd:
+    case special_var_kind::lp_is_odd:     return emit(lp->index % 2 == 1);
+    case special_var_kind::loop_key:
+    case special_var_kind::lp_key:
+      if (lp->key.empty()) return emit(lp->index);
+      return emit(std::string_view{lp->key});
+    default:
+      return false;
+    }
+  }
+
   static std::expected<void, error_ctx> do_resolve_filtered(bc_executor& ex, std::size_t& pc, std::string& filtered) {
     auto const& instr  = ex.bc_.instructions[pc];
     auto const& var_ref = ex.bc_.var_refs[instr.operand2];
@@ -1797,10 +1878,15 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       if (ec == std::errc{}) filtered.append(buf.data(), static_cast<std::size_t>(ptr - buf.data()));
       size_resolved = true;
     }
-    bool found = false;
-    filter_visitor serialize_field{filtered, use_json, use_chrono_format, chrono_fmt, found};
     bool resolved = size_resolved;
     if (!size_resolved) {
+      auto lr = resolve_loop_special_filtered(ex, var_ref, filtered, use_json, use_chrono_format, chrono_fmt);
+      if (!lr) return std::unexpected(lr.error());
+      resolved = *lr;
+    }
+    bool found = false;
+    filter_visitor serialize_field{filtered, use_json, use_chrono_format, chrono_fmt, found};
+    if (!size_resolved && !resolved) {
       /** canonical 順: 明示 root → binding_first 束縛 → root 実証 → 現在値 → 束縛 → root */
       if (var_ref.root_fallback == root_fb_proven && var_ref.is_explicit_root) {
         auto rr = for_each_field_ref(ex.root_value_, var_ref, serialize_field);
@@ -1864,7 +1950,7 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       ++pc;
       return {};
     }
-    if (!ref.is_explicit_root && ref.is_loop_parent && resolve_loop_parent_var(ex, ref.special, raw)) { ++pc; return {}; }
+    if (resolve_loop_special(ex, ref, raw)) { ++pc; return {}; }
     if (ref.binding_first && ref.special == special_var_kind::none && try_resolve_loop_binding(ex, ref, raw)) {
       ++pc;
       return {};
@@ -1909,7 +1995,7 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       ++pc;
       return {};
     }
-    if (!ref.is_explicit_root && ref.is_loop_parent && resolve_loop_parent_var(ex, ref.special, raw)) { ++pc; return {}; }
+    if (resolve_loop_special(ex, ref, raw)) { ++pc; return {}; }
     if (ref.binding_first && ref.special == special_var_kind::none && try_resolve_loop_binding(ex, ref, raw)) {
       ++pc;
       return {};
@@ -2922,7 +3008,7 @@ public:
                 auto const& ref = bc_.var_refs[instr.operand2];
                 if (ref.is_dead) break;
                 bool raw = (instr.op == bc_opcode::emit_litvar_raw);
-                if (!ref.is_loop_parent || !resolve_loop_parent_var(*this, ref.special, raw)) {
+                if (!resolve_loop_special(*this, ref, raw)) {
                   bool found = false;
                   if (ref.root_fallback == root_fb_proven && ref.is_explicit_root) {
                     /** 明示 root.X はルート型のみを走査する（partial 内でも値側へ落とさない） */
@@ -2950,7 +3036,7 @@ public:
                 auto const& ref = bc_.var_refs[instr.operand];
                 if (ref.is_dead) break;
                 bool raw = (instr.op == bc_opcode::emit_var_raw);
-                if (!ref.is_loop_parent || !resolve_loop_parent_var(*this, ref.special, raw)) {
+                if (!resolve_loop_special(*this, ref, raw)) {
                   bool        found = false;
                   if (ref.root_fallback == root_fb_proven && ref.is_explicit_root) {
                     /** 明示 root.X はルート型のみを走査する（partial 内でも値側へ落とさない） */
