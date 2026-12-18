@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `fix: replace / pluralize のフィルタ引数分割が引用符内のカンマを考慮するよう修正する（#34）` — `parse.hpp` の `find_filter_arg_comma` を追加し、引用符とバックスラッシュエスケープを考慮してトップレベルのカンマだけで引数を分割するよう修正。`replace(",", ";")` や `pluralize("a,b", "c,d")` が壊れず動作する VM / NTTP 回帰テストを追加。
+- `fix: replace / pluralize のフィルタ引数分割が引用符内のカンマを考慮するよう修正する（#34）` — `parse.hpp` に `find_filter_arg_comma` を追加し、ダブルクォートで囲まれた引数内のカンマを考慮してトップレベルのカンマだけで引数を分割するよう修正。`replace(",", ";")` や `pluralize("a,b", "c,d")` が壊れず動作する VM / NTTP 回帰テストを追加。
 
 - `perf: 通常変数出力で loop 特殊参照チェックを早期スキップする` — `bytecode_exec.hpp` の `handle_emit_var` / `handle_emit_litvar` / `is_simple` 高速パスおよび `do_resolve_filtered` で、`special == none` の通常参照では `resolve_loop_special` / `resolve_loop_special_filtered` を呼ばないようにし、#27 の loop メタ対応による通常変数・フィルタ出力の性能回帰を解消。
 
