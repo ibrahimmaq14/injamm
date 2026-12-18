@@ -272,6 +272,28 @@ constexpr std::size_t constexpr_find_section_open(std::string_view haystack, std
   return std::nullopt;
 }
 
+/** @brief フィルタ引数文字列をトップレベルのカンマで分割する（引用符内・エスケープを考慮） */
+[[nodiscard]] constexpr std::size_t find_filter_arg_comma(std::string_view s) noexcept {
+  char quote = 0;
+  for (std::size_t i = 0; i < s.size(); ++i) {
+    char const c = s[i];
+    if (quote != 0) {
+      if (c == '\\' && i + 1 < s.size()) {
+        ++i;
+      } else if (c == quote) {
+        quote = 0;
+      }
+      continue;
+    }
+    if (c == '"' || c == '\'') {
+      quote = c;
+    } else if (c == ',') {
+      return i;
+    }
+  }
+  return std::string_view::npos;
+}
+
 /**
  * @brief フィルタ名文字列を string_filter 列挙値に変換する
  * @param name フィルタ名（"to_upper" / "to_lower" / "trim"）
@@ -286,7 +308,7 @@ constexpr std::size_t constexpr_find_section_open(std::string_view haystack, std
     int  arg1     = 0;
     int  arg2     = 0;
     // カンマで分割して引数を解析
-    auto comma = constexpr_find(args_str, ',');
+    auto comma = find_filter_arg_comma(args_str);
     if (comma != std::string_view::npos) {
       // 2引数
       arg1 = parse_int_arg(args_str.substr(0, comma));

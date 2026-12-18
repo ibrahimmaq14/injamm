@@ -3940,6 +3940,22 @@ TEST_CASE("filter_replace_args_quoted", "[injamm][filter]") {
   CHECK(*r == "bbnbnb");
 }
 
+TEST_CASE("filter_replace_args_comma_in_quotes", "[injamm][filter]") {
+  BcUser data{"a,b,c", 30};
+  auto   bc = injamm::engine<BcUser>(R"({{name | replace(",", ";")}})");
+  auto   r  = bc.render(data);
+  REQUIRE(r.has_value());
+  CHECK(*r == "a;b;c");
+}
+
+TEST_CASE("filter_pluralize_args_comma_in_quotes", "[injamm][filter]") {
+  BcLlData data{2};
+  auto     bc = injamm::engine<BcLlData>(R"({{val | pluralize("a,b", "c,d")}})");
+  auto     r  = bc.render(data);
+  REQUIRE(r.has_value());
+  CHECK(*r == "c,d");
+}
+
 TEST_CASE("comment_multiline", "[injamm][comment]") {
   BcUser data{"Alice", 30};
   auto   bc     = injamm::engine<BcUser>("Hello {# multi\nline\ncomment #}{{name}}!");
