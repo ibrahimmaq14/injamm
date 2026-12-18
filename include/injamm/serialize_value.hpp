@@ -294,7 +294,6 @@ inline void serialize_chrono(Buffer& out, std::chrono::time_point<Clock, Duratio
 #endif // !INJAMM_NO_CHRONO
 
 #ifndef INJAMM_NO_FMT
-#if !INJAMM_HAS_EXCEPTIONS
 /** @brief 幅/精度の数字列 f[from,to) が std::format 実装の上限 65535 を超えるか
  *  @details libstdc++ / libc++ の vformat は幅・精度 > 65535 で format_error を送出する。
  *           -fno-exceptions ではそれが abort になるため、事前に invalid_format で弾く。 */
@@ -306,6 +305,7 @@ constexpr bool format_digits_overflow(std::string_view f, std::size_t from, std:
   return v > 65535;
 }
 
+#if !INJAMM_HAS_EXCEPTIONS
 /**
  * @brief std::format の書式指定子を型ごとの文法で検証する
  *
@@ -412,9 +412,7 @@ INJAMM_COLD inline ::injamm::expected<void> serialize_formatted(Buffer& out, T v
       if (c < '0' || c > '9') { zerofill_only = false; break; }
   }
   if (zerofill_only) {
-#if !INJAMM_HAS_EXCEPTIONS
     if ((fmt.size() > 1 && fmt[1] == '0') || format_digits_overflow(fmt, 1, fmt.size())) return invalid_format_error();
-#endif
 #if INJAMM_HAS_EXCEPTIONS
     try {
 #endif
