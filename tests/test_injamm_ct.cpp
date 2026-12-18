@@ -671,6 +671,25 @@ TEST_CASE("ct_at_index1_outside_loop", "[injamm][ct]") {
   REQUIRE(*r == "XY");
 }
 
+TEST_CASE("ct_at_var_raw_and_filtered", "[injamm][ct]") {
+  CtUsersData data;
+  data.users.push_back(CtUser{"a", 1});
+  data.users.push_back(CtUser{"b", 2});
+  data.users.push_back(CtUser{"c", 3});
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#users}}{{{loop.index}}}/{{&loop.index1}}/{{{loop.size}}}/{{&loop.size}};{{/users}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "0/1/3/3;1/2/3/3;2/3/3/3;");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#users}}{{loop.index | add(1)}}:{{loop.size | add(10)}}:{{loop.is_first | upper}};{{/users}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "1:13:TRUE;2:13:FALSE;3:13:FALSE;");
+  }
+}
+
 TEST_CASE("ct_at_first", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{#users}}{{loop.is_first}}{{/users}}");
   CtUsersData data;
@@ -1956,6 +1975,22 @@ TEST_CASE("ct_map_single_entry", "[injamm][ct][map]") {
   auto         r = injamm::render<tmpl>(data);
   REQUIRE(r.has_value());
   REQUIRE(*r == "only=99");
+}
+
+TEST_CASE("ct_at_key_raw_and_filtered", "[injamm][ct][map]") {
+  CtMapIntData data{{{"<a>", 1}, {"b", 2}}};
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#values}}{{{loop.key}}}:{{this}};{{/values}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "<a>:1;b:2;");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#values}}{{loop.key | upper}}={{this}};{{/values}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "&lt;A&gt;=1;B=2;");
+  }
 }
 
 // ---- std::set テスト ----

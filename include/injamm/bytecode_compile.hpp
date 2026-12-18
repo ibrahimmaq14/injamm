@@ -1487,8 +1487,8 @@ class bc_compiler {
         // {{{this}}} / {{{.}}} → emit_this(operand=1: 生出力)
         if ((actual_key == "this" || actual_key == ".") && filters.empty() && int_filters.empty() && float_filters.empty()) {
           bc_.add_instruction(bc_opcode::emit_this, 1);
-        } else if (actual_key.ends_with(".size") && actual_key != "loop.parent.size" && filters.empty() && int_filters.empty() && float_filters.empty()) {
-          // {{{field.size}}} → emit_var_size（raw。loop.parent.size は親メタデータとして分類）
+        } else if (actual_key.ends_with(".size") && actual_key != "loop.size" && actual_key != "loop.parent.size" && filters.empty() && int_filters.empty() && float_filters.empty()) {
+          // {{{field.size}}} → emit_var_size（raw。loop.size / loop.parent.size はメタデータとして分類）
           emit_var_size(actual_key, true);
         } else if (auto folded = try_fold_string_constant(actual_key, true, filters, int_filters, float_filters, filter_order)) {
           emit_literal(*folded);
@@ -1682,8 +1682,8 @@ class bc_compiler {
         // {{&this}} / {{&.}} → emit_this(operand=1: 生出力)
         if ((key == "this" || key == ".") && filters.empty() && int_filters.empty() && float_filters.empty()) {
           bc_.add_instruction(bc_opcode::emit_this, raw_via_ampersand ? 1u : 0u);
-        } else if (key.ends_with(".size") && key != "loop.parent.size" && filters.empty() && int_filters.empty() && float_filters.empty()) {
-          // {{field.size}} → emit_var_size（loop.parent.size は親メタデータとして分類）
+        } else if (key.ends_with(".size") && key != "loop.size" && key != "loop.parent.size" && filters.empty() && int_filters.empty() && float_filters.empty()) {
+          // {{field.size}} → emit_var_size（loop.size / loop.parent.size はメタデータとして分類）
           emit_var_size(key, raw_via_ampersand);
         } else if (auto folded = try_fold_string_constant(key, raw_via_ampersand, filters, int_filters, float_filters, filter_order)) {
           emit_literal(*folded);
