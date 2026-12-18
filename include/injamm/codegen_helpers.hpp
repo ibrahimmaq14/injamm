@@ -19,6 +19,7 @@
 #define INJAMM_NO_ENUM_REGISTRY 1
 #endif
 #include <injamm/enum_io.hpp>
+#include <injamm/int_filter_math.hpp>
 #if INJAMM_CODEGEN_HAS_GLAZE
 #include <injamm/glz_dispatch.hpp>
 #endif
@@ -139,16 +140,22 @@ inline void filter_urlencode(std::string& s) {
 }
 
 inline void filter_left(std::string& s, int n) {
+  if (n <= 0) return;
+  if (n > injamm::detail::max_string_pad_width) n = injamm::detail::max_string_pad_width;
   if (static_cast<int>(s.size()) < n)
     s.insert(0, static_cast<std::size_t>(n) - s.size(), ' ');
 }
 
 inline void filter_right(std::string& s, int n) {
+  if (n <= 0) return;
+  if (n > injamm::detail::max_string_pad_width) n = injamm::detail::max_string_pad_width;
   if (static_cast<int>(s.size()) < n)
     s.append(static_cast<std::size_t>(n) - s.size(), ' ');
 }
 
 inline void filter_center(std::string& s, int n) {
+  if (n <= 0) return;
+  if (n > injamm::detail::max_string_pad_width) n = injamm::detail::max_string_pad_width;
   if (static_cast<int>(s.size()) < n) {
     auto pad = static_cast<std::size_t>(n) - s.size();
     auto left = pad / 2;
@@ -202,6 +209,7 @@ inline void filter_indent(std::string& s, int n) {
 }
 
 inline void filter_pad(std::string& s, int n, std::string_view pad_str) {
+  if (n > injamm::detail::max_string_pad_width) n = injamm::detail::max_string_pad_width;
   if (n <= 0) return;
   if (static_cast<int>(s.size()) < n) {
     std::string_view use_pad = pad_str.empty() ? std::string_view{" "} : pad_str;
@@ -449,7 +457,8 @@ inline void filter_int_add(std::string& s, int n) {
     long long val = 0;
     if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
       char buf[32];
-      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), val + n); tec == std::errc{}) {
+      auto const res = injamm::detail::int_filter_saturating_add(val, n);
+      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), res); tec == std::errc{}) {
         s.assign(buf, tp - buf);
       }
     }
@@ -470,7 +479,8 @@ inline void filter_int_sub(std::string& s, int n) {
     long long val = 0;
     if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
       char buf[32];
-      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), val - n); tec == std::errc{}) {
+      auto const res = injamm::detail::int_filter_saturating_sub(val, n);
+      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), res); tec == std::errc{}) {
         s.assign(buf, tp - buf);
       }
     }
@@ -491,7 +501,8 @@ inline void filter_int_mul(std::string& s, int n) {
     long long val = 0;
     if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
       char buf[32];
-      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), val * n); tec == std::errc{}) {
+      auto const res = injamm::detail::int_filter_saturating_mul(val, n);
+      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), res); tec == std::errc{}) {
         s.assign(buf, tp - buf);
       }
     }
@@ -522,12 +533,14 @@ inline void filter_int_div(std::string& s, int n) {
 }
 
 inline void filter_float_precision(std::string& s, int n) {
+  if (n < 0) n = 0;
+  if (n > injamm::detail::max_float_precision) n = injamm::detail::max_float_precision;
   double val = 0.0;
   auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val);
   if (ec == std::errc{}) {
-    char buf[128];
+    char buf[512];
     auto [p, e] = std::to_chars(buf, buf + sizeof(buf), val, std::chars_format::fixed, n);
-    s.assign(buf, p);
+    if (e == std::errc{}) s.assign(buf, p);
   }
 }
 
@@ -535,6 +548,7 @@ inline void filter_float_precision(std::string& s, int n) {
 // precision < 0 → std::round で整数丸め（小数部除去）
 // precision >= 0 → pow10 倍して std::round → pow10 で割って固定小数点表示
 inline void filter_float_round(std::string& s, int precision) {
+  if (precision > injamm::detail::max_float_precision) precision = injamm::detail::max_float_precision;
   double val = 0.0;
   auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val);
   if (ec != std::errc{}) return;
@@ -547,8 +561,9 @@ inline void filter_float_round(std::string& s, int precision) {
   }
   double pow10 = 1.0;
   for (int i = 0; i < precision; ++i) pow10 *= 10.0;
-  val = std::round(val * pow10) / pow10;
-  char buf[128];
+  double const scaled = val * pow10;
+  if (std::isfinite(scaled)) val = std::round(scaled) / pow10;
+  char buf[512];
   auto [p, e] = std::to_chars(buf, buf + sizeof(buf), val, std::chars_format::fixed, precision);
   if (e == std::errc{}) s.assign(buf, p);
 }
@@ -1620,6 +1635,7 @@ inline void filter_int_numify(std::string& s) {
 }
 
 inline void filter_int_zerofill(std::string& s, int width) {
+  if (width > injamm::detail::max_string_pad_width) width = injamm::detail::max_string_pad_width;
   long long val = 0;
   if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
     auto digits_str = std::to_string(val);

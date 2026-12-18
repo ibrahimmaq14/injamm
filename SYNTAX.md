@@ -903,6 +903,8 @@ auto bc2 = injamm::engine<User>("a\n  {{#active}}y{{/active}}", false, true);  /
 | `repeat(n)`   | 文字列を n 回繰り返し | `"ab"` | `"ababab"` (`repeat(3)`) |
 | `format("fmt")` | `std::format` / chrono `format` による書式化 | `42` / chrono | `"00042"` (`format("05")`) |
 
+`format` の不正な書式指定は `invalid_format` を返します（`-fno-exceptions` ビルドでも型ごとの文法・幅/精度/型文字を事前検証して abort しません）。
+
 ```cpp
 auto r = injamm::render<injamm::fixed_string("{{name | upper}}")>(User{"hello", 0});
 // r == "HELLO"
@@ -937,6 +939,9 @@ auto r2 = bc.render(User{"hi", 0});
 | `sub(n)`      | n を減算          | `10`      | `7`         |
 | `mul(n)`      | n を乗算          | `10`      | `30`        |
 | `div(n)`      | n で除算（切捨）  | `10`      | `3`         |
+
+`add` / `sub` / `mul` の整数演算結果が 64bit 符号付き整数の範囲を超える場合は、
+`LLONG_MAX` / `LLONG_MIN` に飽和します（VM / NTTP / AOT 共通）。
 
 ```cpp
 auto r = injamm::render<injamm::fixed_string("{{age | numify}}")>(User{"Alice", 1234567});
@@ -1338,6 +1343,7 @@ auto bc3 = injamm::engine<User>("a\n{{name}}\nb", true, false);
 - partial 数: 1,024（読み込み再帰深さ 64）
 - 文字列 `repeat`: 最大 10,000 回
 - `indent` 幅: 最大 1,000
-- `left` / `right` / `center` 幅: 最大 100,000
+- `left` / `right` / `center` / `pad` / `zerofill` 幅: 最大 100,000（超過はクランプ）
+- `round` / `precision` 精度: 最大 30（超過はクランプ）
 - `format` の幅・精度: 最大 65,535（std::format 実装の上限。超過は `invalid_format` エラー）
 - `-fno-exceptions` ビルドでは中間 OOM が trap に劣化する

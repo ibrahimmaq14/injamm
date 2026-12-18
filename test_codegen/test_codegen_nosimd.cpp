@@ -39,6 +39,41 @@ int main() {
     check(s == "0", "mod LLONG_MIN");
   }
   {
+    std::string s = "9223372036854775807";
+    filter_int_add(s, 1);
+    check(s == "9223372036854775807", "add LLONG_MAX saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_add(s, -1);
+    check(s == "-9223372036854775808", "add LLONG_MIN saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_sub(s, 1);
+    check(s == "-9223372036854775808", "sub LLONG_MIN saturates");
+  }
+  {
+    std::string s = "9223372036854775807";
+    filter_int_sub(s, -1);
+    check(s == "9223372036854775807", "sub LLONG_MAX saturates");
+  }
+  {
+    std::string s = "9223372036854775807";
+    filter_int_mul(s, 2);
+    check(s == "9223372036854775807", "mul LLONG_MAX saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_mul(s, 2);
+    check(s == "-9223372036854775808", "mul LLONG_MIN saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_mul(s, -1);
+    check(s == "9223372036854775807", "mul LLONG_MIN by -1 saturates");
+  }
+  {
     std::string s = "-9223372036854775808";
     filter_int_div(s, -1);
     check(s == "9223372036854775808", "div LLONG_MIN");
@@ -64,6 +99,71 @@ int main() {
     std::string s = "1e30";
     filter_int_eq(s, 1);
     check(s == "false", "eq exponent out of long long range");
+  }
+
+  // round / precision / pad / zerofill / left / right / center の引数上限
+  {
+    std::string s = "1.23";
+    filter_float_round(s, 2147483647);
+    check(s.size() == 32 && s.starts_with("1.2") && s.find("nan") == std::string::npos,
+          "round huge precision clamps");
+    std::string s309 = "1.23";
+    filter_float_round(s309, 309);
+    check(s309 == s, "round(309) clamps to 30");
+    std::string s31 = "1.23";
+    filter_float_round(s31, 31);
+    check(s31 == s, "round(31) clamps to 30");
+    std::string sneg = "1.23";
+    filter_float_round(sneg, -1);
+    check(sneg == "1", "round negative precision");
+    std::string sbig = "1e290";
+    filter_float_round(sbig, 30);
+    check(sbig.size() > 300 && sbig.find("inf") == std::string::npos && sbig.ends_with(std::string(30, '0')),
+          "round large finite value keeps finite");
+  }
+  {
+    std::string s = "1.23";
+    filter_float_precision(s, 2147483647);
+    check(s.size() == 32 && s.starts_with("1.2"), "precision huge arg clamps");
+    std::string sneg = "1.23";
+    filter_float_precision(sneg, -1);
+    check(sneg == "1", "precision negative arg clamps to 0");
+    std::string sbig = "1e290";
+    filter_float_precision(sbig, 30);
+    check(sbig.size() > 300 && sbig.ends_with(std::string(30, '0')), "precision large finite value");
+  }
+  {
+    std::string s = "x";
+    filter_pad(s, 2147483647, " ");
+    check(s.size() == 100000 && s[0] == 'x' && s[99999] == ' ', "pad huge width clamps");
+    std::string sb = "x";
+    filter_pad(sb, 100001, " ");
+    check(sb.size() == 100000, "pad boundary clamps");
+    std::string sn = "x";
+    filter_pad(sn, -1, " ");
+    check(sn == "x", "pad negative width no-op");
+  }
+  {
+    std::string s = "42";
+    filter_int_zerofill(s, 2147483647);
+    check(s.size() == 100000 && s.starts_with('0') && s.ends_with("42"), "zerofill huge width clamps");
+    std::string sb = "42";
+    filter_int_zerofill(sb, 100001);
+    check(sb.size() == 100000, "zerofill boundary clamps");
+    std::string sn = "42";
+    filter_int_zerofill(sn, -1);
+    check(sn == "42", "zerofill negative width no-op");
+  }
+  {
+    std::string sl = "x";
+    filter_left(sl, 2147483647);
+    check(sl.size() == 100000, "left huge width clamps");
+    std::string sr = "x";
+    filter_right(sr, 100001);
+    check(sr.size() == 100000, "right boundary clamps");
+    std::string sc = "x";
+    filter_center(sc, 100001);
+    check(sc.size() == 100000, "center boundary clamps");
   }
   {
     std::string s = "1e2";

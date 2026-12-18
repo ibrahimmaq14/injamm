@@ -4,7 +4,15 @@
 
 - NTTP で `trim_blocks=true` のとき、VM と同様に `{{else}}` 直後の改行を 1 つだけ除去するように修正（#39）。
 
+- `fix: -fno-exceptions ビルドの format 書式検証を型ごとの文法に合わせて厳密化する（#32）` — `serialize_value.hpp` の `is_valid_format_spec` で、整数への精度指定（`.2c` 等）・`n` 型・文字列の先頭ゼロ幅（`05`）や `L` 指定・先頭ゼロ幅（`005`）・char の不正フラグ・`c` 指定への sign/#/0・`char` 範囲外の整数 `c` を `std::format` の文法に合わせて拒否し、`vformat` による abort ではなく `invalid_format` を返すよう修正。`format_digits_overflow` は精度の先頭ゼロを許容するよう修正し、`test_no_exceptions` に char/double を含む不正・正常ケースの回帰テストを追加。
+
+- `perf: 通常変数出力で loop 特殊参照チェックを早期スキップする` — `bytecode_exec.hpp` の `handle_emit_var` / `handle_emit_litvar` / `is_simple` 高速パスおよび `do_resolve_filtered` で、`special == none` の通常参照では `resolve_loop_special` / `resolve_loop_special_filtered` を呼ばないようにし、#27 の loop メタ対応による通常変数・フィルタ出力の性能回帰を解消。
+
 - `fix: loop.* / loop.parent.* メタデータの生出力・フィルタ付き出力を VM / NTTP / AOT で解決する（#27）` — `bytecode_exec.hpp` の `emit_var` / `emit_litvar` / `is_simple` 高速パスおよび `do_resolve_filtered` で既知の `loop.*` / `loop.parent.*` メタデータをループ状態から出力・シリアライズするようにした。`{{{loop.index}}}` / `{{&loop.index}}` / `{{{loop.size}}}` / `{{loop.size | add(1)}}` / `{{{loop.key}}}` / `{{loop.key | upper}}` が空・`unknown_key` にならず描画される。`.size` 終端の生出力経路で `loop.size` が `emit_var_size` に落ちる不具合も修正。AOT (`injamm_codegen`) も既知の `loop.*` / `loop.parent.*` の raw・フィルタ付き出力とループ文脈収集に対応した。VM / NTTP / AOT の回帰テストと `SYNTAX.md` のループ変数説明を追加。
+
+- `fix: 整数フィルタ add/sub/mul の 64bit オーバーフローを飽和演算で解消する（#28）` — `filters.hpp` と `codegen_helpers.hpp` の整数 `add` / `sub` / `mul` が `long long` の符号付きオーバーフロー（UB）を起こしていたため、`int_filter_math.hpp` の飽和演算ヘルパで `LLONG_MAX` / `LLONG_MIN` にクランプするよう修正。VM / NTTP / AOT の回帰テストを追加し、README / SYNTAX に飽和仕様を明記。
+
+- `fix: round/pad/zerofill/precision フィルタに引数上限を設ける（#31）` — `round` の巨大精度による `pow10` 飽和（`-nan`）・長時間ループ、`pad` / `zerofill` の巨大確保を防ぐため、`pad` / `zerofill` 幅を 100,000、`round` / `precision` 精度を 30 にクランプするよう VM/NTTP (`filters.hpp`) と AOT (`codegen_helpers.hpp`) を統一。境界値の回帰テストを追加し、README / SYNTAX の実行限界を更新。
 
 - VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
 

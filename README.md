@@ -546,6 +546,8 @@ auto r3 = injamm::render<"{{title}}: {{status}}">(Task{"fix bug", Status::Active
 | `mul(n)` | n を乗算               | `{{age \| mul(10)}}` |
 | `div(n)` | n で除算（切捨）       | `{{age \| div(3)}}` |
 
+`add` / `sub` / `mul` の整数演算結果が 64bit 符号付き整数の範囲を超える場合は、`LLONG_MAX` / `LLONG_MIN` に飽和します。
+
 ### 浮動小数点フィルター
 
 | フィルタ | 説明 | 構文例 |
@@ -595,7 +597,7 @@ Wasm など例外が利用できない環境でも使用できます（frozencha
 ### 例外なし対応
 
 - **実装**: `config.hpp` で `__cpp_exceptions` 未定義（`-fno-exceptions`）時に `INJAMM_HAS_EXCEPTIONS=0`、`INJAMM_THROW` は `__builtin_trap()`（wasm では `unreachable`）/ `std::abort()` に展開。`bytecode_io.hpp` の `try_reserve`/`try_assign` は `INJAMM_HAS_EXCEPTIONS` で分岐（有効時は `try/catch`、無効時は `max_size` チェック）。`serialize_value.hpp` の `vformat` も `HAS_EXCEPTIONS` で `try/catch` を分岐。
-- **全ビルドで有効な機能**: `format`（`std::format`/`fmt`）と `enum`（`enchantum`）は `-fno-exceptions` でも有効（`ENCHANTUM_THROW=trap` にフォールバック）。`format` の不正な指定子は `vformat` 前に検証して `invalid_format` を返します。
+- **全ビルドで有効な機能**: `format`（`std::format`/`fmt`）と `enum`（`enchantum`）は `-fno-exceptions` でも有効（`ENCHANTUM_THROW=trap` にフォールバック）。`format` の不正な指定子は `vformat` 前に型ごとの文法（幅・精度・型文字の組み合わせ）を検証して `invalid_format` を返します。
 - **制約（`-fno-exceptions` 時）**: NTTP のチャンク溢れ（`ct_parsed_template` 容量超過）やネスト深度超過の診断は `trap/abort` に劣化（`MaxChunks = Tmpl.size()+1` で通常到達不能のため実害は軽微）。`vector::reserve` の OOM は `syntax_error` ではなく `trap/abort`（事前の `max_*` チェックで不正バイト列の多くは `syntax_error` で弾かれます）。
 
 ```bash
@@ -895,7 +897,8 @@ for (auto& t : threads) {
 - partial 数: 1,024（読み込み再帰深さ 64）
 - 文字列 `repeat`: 最大 10,000 回
 - `indent` 幅: 最大 1,000
-- `left` / `right` / `center` 幅: 最大 100,000
+- `left` / `right` / `center` / `pad` / `zerofill` 幅: 最大 100,000（超過はクランプ）
+- `round` / `precision` 精度: 最大 30（超過はクランプ）
 - `format` の幅・精度: 最大 65,535（std::format 実装の上限。超過は `invalid_format` エラー）
 - `-fno-exceptions` ビルド (`WASI` 等) では中間 OOM が trap に劣化する
 - ARM platforms (including Apple Silicon) use the NEON HTML-escape path

@@ -1880,7 +1880,7 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       size_resolved = true;
     }
     bool resolved = size_resolved;
-    if (!size_resolved) {
+    if (!size_resolved && !var_ref.is_explicit_root && var_ref.special != special_var_kind::none) {
       auto lr = resolve_loop_special_filtered(ex, var_ref, filtered, use_json, use_chrono_format, chrono_fmt);
       if (!lr) return std::unexpected(lr.error());
       resolved = *lr;
@@ -1951,7 +1951,7 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       ++pc;
       return {};
     }
-    if (resolve_loop_special(ex, ref, raw)) { ++pc; return {}; }
+    if (ref.special != special_var_kind::none && resolve_loop_special(ex, ref, raw)) { ++pc; return {}; }
     if (ref.binding_first && ref.special == special_var_kind::none && try_resolve_loop_binding(ex, ref, raw)) {
       ++pc;
       return {};
@@ -1996,7 +1996,7 @@ static auto for_each_field(V const& v, std::string_view key, std::uint32_t field
       ++pc;
       return {};
     }
-    if (resolve_loop_special(ex, ref, raw)) { ++pc; return {}; }
+    if (ref.special != special_var_kind::none && resolve_loop_special(ex, ref, raw)) { ++pc; return {}; }
     if (ref.binding_first && ref.special == special_var_kind::none && try_resolve_loop_binding(ex, ref, raw)) {
       ++pc;
       return {};
@@ -3009,7 +3009,7 @@ public:
                 auto const& ref = bc_.var_refs[instr.operand2];
                 if (ref.is_dead) break;
                 bool raw = (instr.op == bc_opcode::emit_litvar_raw);
-                if (!resolve_loop_special(*this, ref, raw)) {
+                if (ref.special == special_var_kind::none || !resolve_loop_special(*this, ref, raw)) {
                   bool found = false;
                   if (ref.root_fallback == root_fb_proven && ref.is_explicit_root) {
                     /** 明示 root.X はルート型のみを走査する（partial 内でも値側へ落とさない） */
@@ -3037,7 +3037,7 @@ public:
                 auto const& ref = bc_.var_refs[instr.operand];
                 if (ref.is_dead) break;
                 bool raw = (instr.op == bc_opcode::emit_var_raw);
-                if (!resolve_loop_special(*this, ref, raw)) {
+                if (ref.special == special_var_kind::none || !resolve_loop_special(*this, ref, raw)) {
                   bool        found = false;
                   if (ref.root_fallback == root_fb_proven && ref.is_explicit_root) {
                     /** 明示 root.X はルート型のみを走査する（partial 内でも値側へ落とさない） */
