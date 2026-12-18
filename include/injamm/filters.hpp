@@ -4,6 +4,7 @@
 
 #include "bytecode.hpp"
 #include "escape.hpp"
+#include "int_filter_math.hpp"
 #include "parse.hpp"
 #include "types.hpp"
 #include <array>
@@ -647,7 +648,8 @@ namespace injamm::detail {
       long long val{};
       if (auto [p, ec] = std::from_chars(data, data + size, val); ec == std::errc()) {
         std::array<char, 32> buf;
-        if (auto [tp, tec] = std::to_chars(buf.data(), buf.data() + buf.size(), val + arg); tec == std::errc()) {
+        auto const res = int_filter_saturating_add(val, arg);
+        if (auto [tp, tec] = std::to_chars(buf.data(), buf.data() + buf.size(), res); tec == std::errc()) {
           str.assign(buf.data(), tp - buf.data());
         }
       }
@@ -669,7 +671,8 @@ namespace injamm::detail {
       long long val{};
       if (auto [p, ec] = std::from_chars(data, data + size, val); ec == std::errc()) {
         std::array<char, 32> buf;
-        if (auto [tp, tec] = std::to_chars(buf.data(), buf.data() + buf.size(), val - arg); tec == std::errc()) {
+        auto const res = int_filter_saturating_sub(val, arg);
+        if (auto [tp, tec] = std::to_chars(buf.data(), buf.data() + buf.size(), res); tec == std::errc()) {
           str.assign(buf.data(), tp - buf.data());
         }
       }
@@ -691,7 +694,8 @@ namespace injamm::detail {
       long long val{};
       if (auto [p, ec] = std::from_chars(data, data + size, val); ec == std::errc()) {
         std::array<char, 32> buf;
-        if (auto [tp, tec] = std::to_chars(buf.data(), buf.data() + buf.size(), val * arg); tec == std::errc()) {
+        auto const res = int_filter_saturating_mul(val, arg);
+        if (auto [tp, tec] = std::to_chars(buf.data(), buf.data() + buf.size(), res); tec == std::errc()) {
           str.assign(buf.data(), tp - buf.data());
         }
       }

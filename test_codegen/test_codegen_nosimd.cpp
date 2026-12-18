@@ -39,6 +39,41 @@ int main() {
     check(s == "0", "mod LLONG_MIN");
   }
   {
+    std::string s = "9223372036854775807";
+    filter_int_add(s, 1);
+    check(s == "9223372036854775807", "add LLONG_MAX saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_add(s, -1);
+    check(s == "-9223372036854775808", "add LLONG_MIN saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_sub(s, 1);
+    check(s == "-9223372036854775808", "sub LLONG_MIN saturates");
+  }
+  {
+    std::string s = "9223372036854775807";
+    filter_int_sub(s, -1);
+    check(s == "9223372036854775807", "sub LLONG_MAX saturates");
+  }
+  {
+    std::string s = "9223372036854775807";
+    filter_int_mul(s, 2);
+    check(s == "9223372036854775807", "mul LLONG_MAX saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_mul(s, 2);
+    check(s == "-9223372036854775808", "mul LLONG_MIN saturates");
+  }
+  {
+    std::string s = "-9223372036854775808";
+    filter_int_mul(s, -1);
+    check(s == "9223372036854775807", "mul LLONG_MIN by -1 saturates");
+  }
+  {
     std::string s = "-9223372036854775808";
     filter_int_div(s, -1);
     check(s == "9223372036854775808", "div LLONG_MIN");

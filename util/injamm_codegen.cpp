@@ -469,8 +469,22 @@ class code_generator {
    *  @details loop_unknown / lp_unknown は VM では通常フィールドとして走査されるため、
    *          ループのインデックス形式（_iN/_sizeN）を必要としない。 */
   static bool uses_known_loop_meta(bc::var_ref const& ref) {
+    if (ref.is_size_ref) return false;
     auto const kind = classify_loop_parent_meta(ref);
-    return kind != loop_parent_meta_kind::none && kind != loop_parent_meta_kind::unknown;
+    if (kind != loop_parent_meta_kind::none && kind != loop_parent_meta_kind::unknown) return true;
+    if (ref.is_explicit_root || !std::string_view{ref.key}.starts_with("loop.")) return false;
+    switch (injamm::detail::classify_special_var(ref.key)) {
+    case injamm::detail::special_var_kind::loop_index:
+    case injamm::detail::special_var_kind::loop_index1:
+    case injamm::detail::special_var_kind::loop_size:
+    case injamm::detail::special_var_kind::loop_is_first:
+    case injamm::detail::special_var_kind::loop_is_last:
+    case injamm::detail::special_var_kind::loop_is_even:
+    case injamm::detail::special_var_kind::loop_is_odd:
+      return true;
+    default:
+      return false;
+    }
   }
 
   /** @brief 型に実在すれば値を参照し、無ければ何もしない未解決 loop.* 参照か */
@@ -516,6 +530,66 @@ class code_generator {
     return "std::string_view{}";
   }
 
+  /** @brief 既知 loop.* / loop.parent.* メタ値の参照式 */
+  struct loop_meta_ref {
+    std::string loop;
+    std::string value;
+    bool numeric = true;
+  };
+
+  /** @brief 既知 loop.* / loop.parent.* メタ値をループ文脈式から解決する（未知・未対応は nullopt） */
+  std::optional<loop_meta_ref> resolve_loop_meta_ref(bc::var_ref const& ref) const {
+    if (ref.is_explicit_root || ref.is_size_ref) return std::nullopt;
+    if (ref.is_loop_parent) {
+      auto const kind = classify_loop_parent_meta(ref);
+      if (kind == loop_parent_meta_kind::none || kind == loop_parent_meta_kind::unknown) return std::nullopt;
+      auto const loop = parent_loop_context_expr();
+      switch (kind) {
+      case loop_parent_meta_kind::index:    return loop_meta_ref{loop, loop + ".index", true};
+      case loop_parent_meta_kind::index1:   return loop_meta_ref{loop, "(" + loop + ".index + 1)", true};
+      case loop_parent_meta_kind::size:     return loop_meta_ref{loop, loop + ".size", true};
+      case loop_parent_meta_kind::is_first: return loop_meta_ref{loop, "(" + loop + ".index == 0)", false};
+      case loop_parent_meta_kind::is_last:  return loop_meta_ref{loop, "(" + loop + ".index + 1 == " + loop + ".size)", false};
+      case loop_parent_meta_kind::is_even:  return loop_meta_ref{loop, "(" + loop + ".index % 2 == 0)", false};
+      case loop_parent_meta_kind::is_odd:   return loop_meta_ref{loop, "(" + loop + ".index % 2 == 1)", false};
+      default: return std::nullopt;
+      }
+    }
+    if (!std::string_view{ref.key}.starts_with("loop.")) return std::nullopt;
+    auto const loop = loop_context_expr();
+    switch (injamm::detail::classify_special_var(ref.key)) {
+    case injamm::detail::special_var_kind::loop_index:    return loop_meta_ref{loop, loop + ".index", true};
+    case injamm::detail::special_var_kind::loop_index1:   return loop_meta_ref{loop, "(" + loop + ".index + 1)", true};
+    case injamm::detail::special_var_kind::loop_size:     return loop_meta_ref{loop, loop + ".size", true};
+    case injamm::detail::special_var_kind::loop_is_first: return loop_meta_ref{loop, "(" + loop + ".index == 0)", false};
+    case injamm::detail::special_var_kind::loop_is_last:  return loop_meta_ref{loop, "(" + loop + ".index + 1 == " + loop + ".size)", false};
+    case injamm::detail::special_var_kind::loop_is_even:  return loop_meta_ref{loop, "(" + loop + ".index % 2 == 0)", false};
+    case injamm::detail::special_var_kind::loop_is_odd:   return loop_meta_ref{loop, "(" + loop + ".index % 2 == 1)", false};
+    default: return std::nullopt;
+    }
+  }
+
+  /** @brief 既知の現在ループ loop.* メタ値を出力する（未対応種別は false） */
+  bool emit_loop_meta_value(bc::var_ref const& ref, bool raw) {
+    auto const meta = resolve_loop_meta_ref(ref);
+    if (!meta) return false;
+    auto const prefix = raw ? std::string{"append_value(out, "} : std::string{"html_escape_append_value(out, "};
+    emit("if (" + meta->loop + ".active) {");
+    ++indent_;
+    if (meta->numeric) {
+      emit("append_number(out, " + meta->value + ");");
+    } else {
+      emit(prefix + meta->value + ");");
+    }
+    --indent_;
+    emit("} else {");
+    ++indent_;
+    emit_loop_unknown_value(ref, raw, false);
+    --indent_;
+    emit("}");
+    return true;
+  }
+
   /** @brief 未解決 loop.* を値側 → ルート側の実在フィールド走査で出力する
    *  @details VM handle_emit_var と同一の value → root 解決順（unknown loop.* は
    *          実在フィールドとしてルート型にも解決される）。
@@ -542,8 +616,8 @@ class code_generator {
   /** @brief loop.parent.* / bare loop.* の emit を VM の解決規則で生成する
    *  @details VM handle_emit_var は is_loop_parent 参照を親ループのメタデータとして解決し、
    *          親ループが無ければ値側のフィールド走査へフォールバックする。
-   *          bare loop.*（loop.index 等の既知メタを含む）はメタデータ解決せず
-   *          フィールド走査のみ（通常 emit は emit_at_* へ脱糖されるため raw のみ到達）。
+   *          既知の loop.* メタ（loop.index 等）もループ文脈から解決し、ループ外時のみ
+   *          値側のフィールド走査へフォールバックする（通常 emit は emit_at_* へ脱糖されるため raw のみ到達）。
    *  @return 生成した場合は true（呼び出し側は通常の emit をスキップする）
    */
   bool emit_loop_parent_value(bc::var_ref const& ref, bool raw) {
@@ -555,6 +629,7 @@ class code_generator {
         emit(fn + value_expr() + ");");
         return true;
       }
+      if (emit_loop_meta_value(ref, raw)) return true;
       if (sp != injamm::detail::special_var_kind::none) {
         emit_loop_unknown_value(ref, raw);
         return true;
@@ -1983,6 +2058,12 @@ class code_generator {
           mark_enclosing_loops();
         }
       }
+      else if (op == bc::opcode::resolve_filtered) {
+        auto const& ref = bc.var_refs[inst.operand2];
+        if (uses_known_loop_meta(ref)) {
+          mark_enclosing_loops();
+        }
+      }
       else if (op == bc::opcode::emit_if_eq || op == bc::opcode::emit_if_ne ||
                op == bc::opcode::emit_if_gt || op == bc::opcode::emit_if_gte ||
                op == bc::opcode::emit_if_lt || op == bc::opcode::emit_if_lte) {
@@ -3146,8 +3227,37 @@ class code_generator {
           return;
         }
       }
-      auto access = resolve_value_access(ref);
       auto const special_kind = injamm::detail::classify_special_var(ref.key);
+      if (!ref.is_explicit_root && special_kind != injamm::detail::special_var_kind::none &&
+          std::string_view{ref.key}.starts_with("loop.")) {
+        if (auto meta = resolve_loop_meta_ref(ref)) {
+          auto const stat = "_lf_stat" + std::to_string(++lambda_seq_);
+          emit("auto " + stat + " = [&]() -> std::expected<void, injamm::error_ctx> {");
+          ++indent_;
+          emit("if (" + meta->loop + ".active) {");
+          ++indent_;
+          emit_resolve_load(meta->value);
+          emit("return {};");
+          --indent_;
+          emit("}");
+          emit("return " + cgns_name() + "::cg_loop_get_" + hex_encode(ref.key) + "(" + value_expr() + ", " + value_expr() +
+               ", [&](const auto& _lv) -> std::expected<void, injamm::error_ctx> {");
+          ++indent_;
+          emit_resolve_load("_lv");
+          emit("return {};");
+          --indent_;
+          emit("}, [&]() -> std::expected<void, injamm::error_ctx> {");
+          ++indent_;
+          emit("return std::unexpected(injamm::error_ctx{.ec = injamm::error_code::unknown_key});");
+          --indent_;
+          emit("});");
+          --indent_;
+          emit("}();");
+          emit("if (!" + stat + ") " + error_return_statement(stat));
+          return;
+        }
+      }
+      auto access = resolve_value_access(ref);
       if (!ref.is_explicit_root && special_kind != injamm::detail::special_var_kind::none &&
           std::string_view{ref.key}.starts_with("loop.")) {
         /** VM do_resolve_filtered と同一の value → root フィールド走査（unknown loop.* は

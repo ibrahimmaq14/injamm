@@ -19,6 +19,7 @@
 #define INJAMM_NO_ENUM_REGISTRY 1
 #endif
 #include <injamm/enum_io.hpp>
+#include <injamm/int_filter_math.hpp>
 #if INJAMM_CODEGEN_HAS_GLAZE
 #include <injamm/glz_dispatch.hpp>
 #endif
@@ -456,7 +457,8 @@ inline void filter_int_add(std::string& s, int n) {
     long long val = 0;
     if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
       char buf[32];
-      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), val + n); tec == std::errc{}) {
+      auto const res = injamm::detail::int_filter_saturating_add(val, n);
+      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), res); tec == std::errc{}) {
         s.assign(buf, tp - buf);
       }
     }
@@ -477,7 +479,8 @@ inline void filter_int_sub(std::string& s, int n) {
     long long val = 0;
     if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
       char buf[32];
-      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), val - n); tec == std::errc{}) {
+      auto const res = injamm::detail::int_filter_saturating_sub(val, n);
+      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), res); tec == std::errc{}) {
         s.assign(buf, tp - buf);
       }
     }
@@ -498,7 +501,8 @@ inline void filter_int_mul(std::string& s, int n) {
     long long val = 0;
     if (auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), val); ec == std::errc{}) {
       char buf[32];
-      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), val * n); tec == std::errc{}) {
+      auto const res = injamm::detail::int_filter_saturating_mul(val, n);
+      if (auto [tp, tec] = std::to_chars(buf, buf + sizeof(buf), res); tec == std::errc{}) {
         s.assign(buf, tp - buf);
       }
     }

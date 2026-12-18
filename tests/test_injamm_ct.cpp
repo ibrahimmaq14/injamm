@@ -671,6 +671,25 @@ TEST_CASE("ct_at_index1_outside_loop", "[injamm][ct]") {
   REQUIRE(*r == "XY");
 }
 
+TEST_CASE("ct_at_var_raw_and_filtered", "[injamm][ct]") {
+  CtUsersData data;
+  data.users.push_back(CtUser{"a", 1});
+  data.users.push_back(CtUser{"b", 2});
+  data.users.push_back(CtUser{"c", 3});
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#users}}{{{loop.index}}}/{{&loop.index1}}/{{{loop.size}}}/{{&loop.size}};{{/users}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "0/1/3/3;1/2/3/3;2/3/3/3;");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#users}}{{loop.index | add(1)}}:{{loop.size | add(10)}}:{{loop.is_first | upper}};{{/users}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "1:13:TRUE;2:13:FALSE;3:13:FALSE;");
+  }
+}
+
 TEST_CASE("ct_at_first", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{#users}}{{loop.is_first}}{{/users}}");
   CtUsersData data;
@@ -1504,6 +1523,48 @@ TEST_CASE("ct_int_filter_zerofill LLONG_MIN", "[injamm][ct]") {
   REQUIRE(*r == "-000009223372036854775808");
 }
 
+TEST_CASE("ct_int_filter add/sub/mul overflow saturates", "[injamm][ct]") {
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | add(1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MAX});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | add(-1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "-9223372036854775808");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | sub(1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "-9223372036854775808");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | sub(-1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MAX});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | mul(2)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MAX});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+    auto r2 = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r2.has_value());
+    REQUIRE(*r2 == "-9223372036854775808");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{val | mul(-1)}}");
+    auto r              = injamm::render<tmpl>(CtLlData{LLONG_MIN});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "9223372036854775807");
+  }
+}
+
 TEST_CASE("ct_int_filter_add", "[injamm][ct]") {
   auto constexpr tmpl = injamm::fixed_string("{{age | add(5)}}");
   auto r              = injamm::render<tmpl>(CtIfData{"t", 10});
@@ -2014,6 +2075,22 @@ TEST_CASE("ct_map_single_entry", "[injamm][ct][map]") {
   auto         r = injamm::render<tmpl>(data);
   REQUIRE(r.has_value());
   REQUIRE(*r == "only=99");
+}
+
+TEST_CASE("ct_at_key_raw_and_filtered", "[injamm][ct][map]") {
+  CtMapIntData data{{{"<a>", 1}, {"b", 2}}};
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#values}}{{{loop.key}}}:{{this}};{{/values}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "<a>:1;b:2;");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{#values}}{{loop.key | upper}}={{this}};{{/values}}");
+    auto r              = injamm::render<tmpl>(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "&lt;A&gt;=1;B=2;");
+  }
 }
 
 // ---- std::set テスト ----

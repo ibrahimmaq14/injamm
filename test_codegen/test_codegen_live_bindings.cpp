@@ -21,6 +21,8 @@
 #include "case_loop_unknown_cmp_rhs.hpp"
 #include "case_loop_index_size_err.hpp"
 #include "case_loop_parent_index_size_err.hpp"
+#include "case_loop_index_size_filter_err.hpp"
+#include "case_loop_parent_index_size_filter_err.hpp"
 #include "case_root_explicit_loop_meta.hpp"
 #include "case_enum_float_cmp.hpp"
 #include "case_cmp_rhs_this_enum.hpp"
@@ -439,6 +441,12 @@ int run_binding_regression_checks() {
   live_check_error_3backends<"{{#groups}}{{#items}}{{loop.parent.index.size}}{{/items}}{{/groups}}">(
       "loop.parent.index.size returns unknown_key across all backends", injamm::error_code::unknown_key, bind_d,
       [](auto const& data) { return generated::case_loop_parent_index_size_err(data); });
+  live_check_error_3backends<"{{#items}}{{loop.index.size | add(1)}}{{/items}}">(
+      "filtered loop.index.size returns unknown_key across all backends", injamm::error_code::unknown_key, bind_d,
+      [](auto const& data) { return generated::case_loop_index_size_filter_err(data); });
+  live_check_error_3backends<"{{#groups}}{{#items}}{{loop.parent.index.size | add(1)}}{{/items}}{{/groups}}">(
+      "filtered loop.parent.index.size returns unknown_key across all backends", injamm::error_code::unknown_key, bind_d,
+      [](auto const& data) { return generated::case_loop_parent_index_size_filter_err(data); });
 
   // 5. 明示 root.loop.index / root.loop.parent.index はループメタではなく実フィールドを参照
   CaseRootExplicitData root_loop_d;
