@@ -1128,6 +1128,25 @@ TEST_CASE("bc_at_key_struct", "[injamm]") {
   REQUIRE(*r == "host=localhost;port=8080;");
 }
 
+TEST_CASE("bc_at_var_raw_and_filtered", "[injamm]") {
+  BcUsersData data;
+  data.users.push_back(BcUser{"a", 1});
+  data.users.push_back(BcUser{"b", 2});
+  data.users.push_back(BcUser{"c", 3});
+  {
+    auto bc = injamm::engine<BcUsersData>("{{#users}}{{{loop.index}}}/{{&loop.index1}}/{{{loop.size}}}/{{&loop.size}};{{/users}}");
+    auto r  = bc.render(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "0/1/3/3;1/2/3/3;2/3/3/3;");
+  }
+  {
+    auto bc = injamm::engine<BcUsersData>("{{#users}}{{loop.index | add(1)}}:{{loop.size | add(10)}}:{{loop.is_first | upper}};{{/users}}");
+    auto r  = bc.render(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "1:13:TRUE;2:13:FALSE;3:13:FALSE;");
+  }
+}
+
 TEST_CASE("bc_struct_iteration_nested", "[injamm]") {
   BcMapWrapper data;
   auto         bc = injamm::engine<BcMapWrapper>("{{#config}}{{#if loop.key}}k{{/if}}{{/config}}");
@@ -3029,6 +3048,24 @@ struct glz::meta<BcMapMixedData> {
 
 // ---- std::map セクション反復テスト ----
 
+TEST_CASE("bc_at_key_raw_and_filtered", "[injamm]") {
+  BcMapIntData data;
+  data.values.emplace("<a>", 1);
+  data.values.emplace("b", 2);
+  {
+    auto bc = injamm::engine<BcMapIntData>("{{#values}}{{{loop.key}}}:{{this}};{{/values}}");
+    auto r  = bc.render(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "<a>:1;b:2;");
+  }
+  {
+    auto bc = injamm::engine<BcMapIntData>("{{#values}}{{loop.key | upper}}={{this}};{{/values}}");
+    auto r  = bc.render(data);
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "&lt;A&gt;=1;B=2;");
+  }
+}
+
 TEST_CASE("filter: json map", "[filter][json]") {
   BcMapIntData data{{{"a", 1}, {"b", 2}}};
   auto         bc     = injamm::engine<BcMapIntData>("{{{values | json}}}");
@@ -4006,6 +4043,15 @@ TEST_CASE("loop_parent_index_in_nested_loop", "[injamm][loop]") {
   auto             r  = bc.render(data);
   REQUIRE(r.has_value());
   CHECK(*r == "(0/0=1)(0/1=2)(1/0=3)");
+}
+
+TEST_CASE("loop_parent_raw_and_filtered", "[injamm][loop]") {
+  BcNestedLoopData data{.groups = {{.items = {1, 2}}, {.items = {3}}}};
+  auto             bc = injamm::engine<BcNestedLoopData>(
+      "{{#groups}}{{#items}}{{{loop.parent.index}}}{{loop.parent.index1 | add(1)}}[{{loop.parent.key | upper}}];{{/items}}{{/groups}}");
+  auto r = bc.render(data);
+  REQUIRE(r.has_value());
+  REQUIRE(*r == "02[];02[];13[];");
 }
 
 /** @brief 未知 loop.* メンバー（loop.foo）の実在フィールド解決テスト用データ */
