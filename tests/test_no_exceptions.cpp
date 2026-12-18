@@ -131,6 +131,43 @@ int main() {
     check(!r.has_value() && r.error().ec == injamm::error_code::invalid_format,
           "invalid format returns invalid_format");
   }
+  {
+    auto r = injamm::render<"{{age | format(\".2c\")}}">(smoke_user{"x", 30});
+    check(!r.has_value() && r.error().ec == injamm::error_code::invalid_format,
+          "integer precision with c returns invalid_format");
+  }
+  {
+    auto r = injamm::render<"{{name | format(\"05\")}}">(smoke_user{"x", 30});
+    check(!r.has_value() && r.error().ec == injamm::error_code::invalid_format,
+          "string zero-prefixed width returns invalid_format");
+  }
+  {
+    auto r = injamm::render<"{{age | format(\"005d\")}}">(smoke_user{"x", 30});
+    check(!r.has_value() && r.error().ec == injamm::error_code::invalid_format,
+          "integer leading-zero width returns invalid_format");
+  }
+  {
+    auto r = injamm::render<"{{age | format(\"n\")}}">(smoke_user{"x", 30});
+    check(!r.has_value() && r.error().ec == injamm::error_code::invalid_format,
+          "unsupported integer type n returns invalid_format");
+  }
+  {
+    auto r = injamm::render<"{{name | format(\"L\")}}">(smoke_user{"x", 30});
+    check(!r.has_value() && r.error().ec == injamm::error_code::invalid_format,
+          "string L option returns invalid_format");
+  }
+  {
+    auto r = injamm::render<"{{age | format(\"05d\")}}">(smoke_user{"x", 30});
+    check(r.has_value() && *r == "00030", "valid integer format");
+  }
+  {
+    auto r = injamm::render<"{{name | format(\".2\")}}">(smoke_user{"team", 30});
+    check(r.has_value() && *r == "te", "valid string precision format");
+  }
+  {
+    auto r = injamm::render<"{{name | format(\"s\")}}">(smoke_user{"team", 30});
+    check(r.has_value() && *r == "team", "valid string s format");
+  }
 
   // bin フィルタが LLONG_MIN を変換できること
   {
