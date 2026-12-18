@@ -278,6 +278,12 @@ namespace detail {
     { t.end() };
   };
 
+  /** @brief pad / zerofill / left / right / center の最大幅（DoS 対策） */
+  inline constexpr int max_string_pad_width = 100000;
+
+  /** @brief round / precision フィルタの最大小数桁（pow10 飽和と巨大バッファ確保の防止） */
+  inline constexpr int max_float_precision = 30;
+
   /** @brief char ポインタ型（const char*, char*）かどうかを判定する
    *
    *  std::string / std::string_view は除外。nullptr 安全な string_view 変換は

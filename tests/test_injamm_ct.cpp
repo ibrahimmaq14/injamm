@@ -1630,6 +1630,64 @@ TEST_CASE("ct_float_filter_precision", "[injamm][ct]") {
   REQUIRE(*r == "3.14");
 }
 
+TEST_CASE("ct_filter limits: round/pad/zerofill/precision clamp", "[injamm][ct][filter]") {
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{value | round(309)}}");
+    auto r              = injamm::render<tmpl>(CtFloatData{1.23});
+    REQUIRE(r.has_value());
+    REQUIRE(r->size() == 32);
+    REQUIRE(r->starts_with("1.2"));
+    REQUIRE(r->find("nan") == std::string::npos);
+    auto constexpr tmpl_huge = injamm::fixed_string("{{value | round(2147483647)}}");
+    auto r_huge              = injamm::render<tmpl_huge>(CtFloatData{1.23});
+    REQUIRE(r_huge.has_value());
+    REQUIRE(*r_huge == *r);
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{value | round(-1)}}");
+    auto r              = injamm::render<tmpl>(CtFloatData{1.23});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "1");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{value | precision(-1)}}");
+    auto r              = injamm::render<tmpl>(CtFloatData{1.23});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "1");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{value | precision(2147483647)}}");
+    auto r              = injamm::render<tmpl>(CtFloatData{1.23});
+    REQUIRE(r.has_value());
+    REQUIRE(r->size() == 32);
+    REQUIRE(r->starts_with("1.2"));
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{name | pad(2147483647)}}");
+    auto r              = injamm::render<tmpl>(CtUser{"x", 1});
+    REQUIRE(r.has_value());
+    REQUIRE(r->size() == 100000);
+    REQUIRE((*r)[0] == 'x');
+    REQUIRE((*r)[99999] == ' ');
+    auto constexpr tmpl_neg = injamm::fixed_string("{{name | pad(-1)}}");
+    auto r_neg              = injamm::render<tmpl_neg>(CtUser{"x", 1});
+    REQUIRE(r_neg.has_value());
+    REQUIRE(*r_neg == "x");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{age | zerofill(2147483647)}}");
+    auto r              = injamm::render<tmpl>(CtIfData{"x", 42});
+    REQUIRE(r.has_value());
+    REQUIRE(r->size() == 100000);
+    REQUIRE(r->ends_with("42"));
+    REQUIRE((*r)[0] == '0');
+    auto constexpr tmpl_neg = injamm::fixed_string("{{age | zerofill(-1)}}");
+    auto r_neg              = injamm::render<tmpl_neg>(CtIfData{"x", 42});
+    REQUIRE(r_neg.has_value());
+    REQUIRE(*r_neg == "42");
+  }
+}
+
 // ---- if + フィルタ ----
 
 TEST_CASE("ct_string_literal_with_format_filter", "[injamm][ct][filter]") {

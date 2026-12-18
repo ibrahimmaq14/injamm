@@ -139,7 +139,7 @@ namespace injamm::detail {
   case string_filter::left: {
     auto width = entry.arg1;
     if (width <= 0) break;
-    if (width > 100000) width = 100000;
+    if (width > max_string_pad_width) width = max_string_pad_width;
     if (str.size() < static_cast<std::size_t>(width)) {
       str.insert(0, static_cast<std::size_t>(width) - str.size(), ' ');
     }
@@ -148,7 +148,7 @@ namespace injamm::detail {
   case string_filter::right: {
     auto width = entry.arg1;
     if (width <= 0) break;
-    if (width > 100000) width = 100000;
+    if (width > max_string_pad_width) width = max_string_pad_width;
     if (str.size() < static_cast<std::size_t>(width)) {
       (void)hot_append(str, static_cast<std::size_t>(width) - str.size(), ' ');
     }
@@ -157,7 +157,7 @@ namespace injamm::detail {
   case string_filter::center: {
     auto width = entry.arg1;
     if (width <= 0) break;
-    if (width > 100000) width = 100000;
+    if (width > max_string_pad_width) width = max_string_pad_width;
     if (str.size() < static_cast<std::size_t>(width)) {
       auto pad       = static_cast<std::size_t>(width) - str.size();
       auto left_pad  = pad / 2;
@@ -287,6 +287,7 @@ namespace injamm::detail {
   }
   case string_filter::pad: {
     auto width = entry.arg1;
+    if (width > max_string_pad_width) width = max_string_pad_width;
     if (static_cast<int>(str.size()) < width && width > 0) {
       auto const target = static_cast<std::size_t>(width);
       std::string_view pad_str = entry.str_arg1.empty() ? std::string_view{" "} : entry.str_arg1;
@@ -737,6 +738,7 @@ namespace injamm::detail {
     long long val{};
     if (auto [p, ec] = std::from_chars(str.data(), str.data() + str.size(), val); ec == std::errc()) {
       auto width    = entry.arg;
+      if (width > max_string_pad_width) width = max_string_pad_width;
       auto s        = std::to_string(val);
       bool negative = !s.empty() && s[0] == '-';
       if (negative)
@@ -768,8 +770,11 @@ namespace injamm::detail {
   case float_filter::precision: {
     double val{};
     if (auto [p, ec] = glz::fast_float::from_chars(str.data(), str.data() + str.size(), val); ec == std::errc()) {
-      std::array<char, 64> buf;
-      auto [ptr, ec2] = std::to_chars(buf.data(), buf.data() + buf.size(), val, std::chars_format::fixed, static_cast<int>(entry.arg));
+      int prec = static_cast<int>(entry.arg);
+      if (prec < 0) prec = 0;
+      if (prec > max_float_precision) prec = max_float_precision;
+      std::array<char, 512> buf;
+      auto [ptr, ec2] = std::to_chars(buf.data(), buf.data() + buf.size(), val, std::chars_format::fixed, prec);
       if (ec2 == std::errc()) {
         str.assign(buf.data(), ptr - buf.data());
       }
@@ -781,6 +786,7 @@ namespace injamm::detail {
     if (auto [p, ec] = glz::fast_float::from_chars(str.data(), str.data() + str.size(), val); ec != std::errc()) break;
     int prec = entry.arg;
     if (prec < 0) prec = 0;
+    if (prec > max_float_precision) prec = max_float_precision;
     if (prec == 0) {
       val = std::round(val);
       /** long long 範囲内のみ整数変換（範囲外の double→long long は UB のため固定小数出力にフォールバック） */
@@ -797,8 +803,9 @@ namespace injamm::detail {
     } else {
       double pow10 = 1.0;
       for (int i = 0; i < prec; ++i) pow10 *= 10.0;
-      val = std::round(val * pow10) / pow10;
-      std::array<char, 64> buf;
+      double const scaled = val * pow10;
+      if (std::isfinite(scaled)) val = std::round(scaled) / pow10;
+      std::array<char, 512> buf;
       auto [ptr, ec2] = std::to_chars(buf.data(), buf.data() + buf.size(), val, std::chars_format::fixed, prec);
       if (ec2 == std::errc()) str.assign(buf.data(), ptr - buf.data());
     }
