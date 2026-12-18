@@ -32,17 +32,20 @@ TEST_CASE("ct_trim_blocks with section open/close", "[injamm][ct][whitespace]") 
   CHECK(*r == "xy\nz");
 }
 
-namespace {
-struct ElseData {
+struct CtTrimElseData {
   bool flag = false;
   std::vector<int> items{1, 2};
 };
-}
+
+template <>
+struct glz::meta<CtTrimElseData> {
+  static constexpr auto value = glz::object("flag", &CtTrimElseData::flag, "items", &CtTrimElseData::items);
+};
 
 TEST_CASE("trim_blocks after else matches the VM", "[injamm][ct][whitespace]") {
-  ElseData data;
+  CtTrimElseData data;
   auto check = [&]<injamm::fixed_string Tmpl, bool Trim = true, bool Lstrip = false>(std::string_view expected) {
-    auto vm = injamm::engine<ElseData>(Tmpl.data, Trim, Lstrip).render(data);
+    auto vm = injamm::engine<CtTrimElseData>(Tmpl.data, Trim, Lstrip).render(data);
     auto ct = injamm::render<Tmpl, Trim, Lstrip>(data);
     REQUIRE(vm.has_value());
     REQUIRE(ct.has_value());
@@ -54,7 +57,7 @@ TEST_CASE("trim_blocks after else matches the VM", "[injamm][ct][whitespace]") {
   check.operator()<"{{#flag}}A{{else}}\rB{{/flag}}">("B");
 
   // The VM and NTTP parser use different closing tags for exists.
-  auto vm = injamm::engine<ElseData>("{{#exists flag}}A{{else}}\nB{{/exists}}", true).render(data);
+  auto vm = injamm::engine<CtTrimElseData>("{{#exists flag}}A{{else}}\nB{{/exists}}", true).render(data);
   auto ct = injamm::render<"{{#exists flag}}A{{else}}\nB{{/exists flag}}", true>(data);
   REQUIRE(vm.has_value());
   REQUIRE(ct.has_value());
