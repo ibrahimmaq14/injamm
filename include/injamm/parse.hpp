@@ -272,24 +272,24 @@ constexpr std::size_t constexpr_find_section_open(std::string_view haystack, std
   return std::nullopt;
 }
 
-/** @brief フィルタ引数文字列をトップレベルのカンマで分割する（引用符内・エスケープを考慮） */
+/** @brief フィルタ引数文字列をトップレベルのカンマで分割する（ダブルクォート内のカンマを考慮） */
 [[nodiscard]] constexpr std::size_t find_filter_arg_comma(std::string_view s) noexcept {
-  char quote = 0;
+  bool quote = false;
+  bool arg_start = true;
   for (std::size_t i = 0; i < s.size(); ++i) {
     char const c = s[i];
-    if (quote != 0) {
-      if (c == '\\' && i + 1 < s.size()) {
-        ++i;
-      } else if (c == quote) {
-        quote = 0;
-      }
+    if (quote) {
+      if (c == '"') quote = false;
       continue;
     }
-    if (c == '"' || c == '\'') {
-      quote = c;
-    } else if (c == ',') {
-      return i;
+    if (arg_start && (c == ' ' || c == '\t')) continue;
+    if (arg_start && c == '"') {
+      quote = true;
+      arg_start = false;
+      continue;
     }
+    arg_start = false;
+    if (c == ',') return i;
   }
   return std::string_view::npos;
 }

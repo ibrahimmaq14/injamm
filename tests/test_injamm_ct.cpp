@@ -1422,10 +1422,25 @@ TEST_CASE("ct_filter_args_comma_in_quotes", "[injamm][ct]") {
     REQUIRE(*r == "a;b;c");
   }
   {
+    auto constexpr tmpl = injamm::fixed_string("{{name | replace(\";\", \",\")}}");
+    auto r              = injamm::render<tmpl>(CtUser{"a;b", 0});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "a,b");
+  }
+  {
+    auto constexpr tmpl = injamm::fixed_string("{{name | replace(don't, do not)}}");
+    auto r              = injamm::render<tmpl>(CtUser{"don't stop", 0});
+    REQUIRE(r.has_value());
+    REQUIRE(*r == "do not stop");
+  }
+  {
     auto constexpr tmpl = injamm::fixed_string("{{age | pluralize(\"a,b\", \"c,d\")}}");
     auto r              = injamm::render<tmpl>(CtIfData{"x", 2});
     REQUIRE(r.has_value());
     REQUIRE(*r == "c,d");
+    auto r1 = injamm::render<tmpl>(CtIfData{"x", 1});
+    REQUIRE(r1.has_value());
+    REQUIRE(*r1 == "a,b");
   }
 }
 
