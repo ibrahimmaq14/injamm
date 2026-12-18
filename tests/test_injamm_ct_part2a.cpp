@@ -32,6 +32,46 @@ TEST_CASE("ct_trim_blocks with section open/close", "[injamm][ct][whitespace]") 
   CHECK(*r == "xy\nz");
 }
 
+namespace {
+struct ElseData {
+  bool flag = false;
+  std::vector<int> items{1, 2};
+};
+}
+
+TEST_CASE("trim_blocks after else matches the VM", "[injamm][ct][whitespace]") {
+  ElseData data;
+  auto check = [&]<injamm::fixed_string Tmpl, bool Trim = true, bool Lstrip = false>(std::string_view expected) {
+    auto vm = injamm::engine<ElseData>(Tmpl.data, Trim, Lstrip).render(data);
+    auto ct = injamm::render<Tmpl, Trim, Lstrip>(data);
+    REQUIRE(vm.has_value());
+    REQUIRE(ct.has_value());
+    CHECK(*vm == expected);
+    CHECK(*ct == *vm);
+  };
+  check.operator()<"{{#if flag}}A{{else}}\nB{{/if}}">("B");
+  check.operator()<"{{#flag}}A{{else}}\r\nB{{/flag}}">("B");
+  check.operator()<"{{#flag}}A{{else}}\rB{{/flag}}">("B");
+
+  // The VM and NTTP parser use different closing tags for exists.
+  auto vm = injamm::engine<ElseData>("{{#exists flag}}A{{else}}\nB{{/exists}}", true).render(data);
+  auto ct = injamm::render<"{{#exists flag}}A{{else}}\nB{{/exists flag}}", true>(data);
+  REQUIRE(vm.has_value());
+  REQUIRE(ct.has_value());
+  CHECK(*vm == "B");
+  CHECK(*ct == *vm);
+
+  check.operator()<"{{#items}}{{#loop.is_first}}A{{else}}\nB{{/loop.is_first}}{{/items}}">("AB");
+  check.operator()<"{{#items}}{{^loop.is_first}}A{{else}}\nB{{/loop.is_first}}{{/items}}">("BA");
+  check.operator()<"{{#if flag}}A{{else}}\nB{{/if}}", false>("\nB");
+  check.operator()<"{{#flag}}A{{else}}B{{/flag}}">("B");
+  check.operator()<"{{#flag}}A{{else}} \nB{{/flag}}">(" \nB");
+  check.operator()<"{{#flag}}A{{else}}\n\nB{{/flag}}">("\nB");
+  check.operator()<"{{#flag}}A{{else}}\n  B\n  {{/flag}}", true, true>("  B\n");
+  data.flag = true;
+  check.operator()<"{{^flag}}A{{else}}\nB{{/flag}}">("B");
+}
+
 TEST_CASE("ct_lstrip_blocks strips whitespace before section open", "[injamm][ct][whitespace]") {
   CtBoolData data{true};
   auto       r = injamm::render<"a\n  {{#flag}}y{{/flag}}", false, true>(data);
