@@ -938,6 +938,9 @@ auto r2 = bc.render(User{"hi", 0});
 | `mul(n)`      | n を乗算          | `10`      | `30`        |
 | `div(n)`      | n で除算（切捨）  | `10`      | `3`         |
 
+`add` / `sub` / `mul` の整数演算結果が 64bit 符号付き整数の範囲を超える場合は、
+`LLONG_MAX` / `LLONG_MIN` に飽和します（VM / NTTP / AOT 共通）。
+
 ```cpp
 auto r = injamm::render<injamm::fixed_string("{{age | numify}}")>(User{"Alice", 1234567});
 // r == "1,234,567"

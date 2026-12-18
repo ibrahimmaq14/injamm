@@ -4,6 +4,8 @@
 
 - `fix: loop.* / loop.parent.* メタデータの生出力・フィルタ付き出力を VM / NTTP / AOT で解決する（#27）` — `bytecode_exec.hpp` の `emit_var` / `emit_litvar` / `is_simple` 高速パスおよび `do_resolve_filtered` で既知の `loop.*` / `loop.parent.*` メタデータをループ状態から出力・シリアライズするようにした。`{{{loop.index}}}` / `{{&loop.index}}` / `{{{loop.size}}}` / `{{loop.size | add(1)}}` / `{{{loop.key}}}` / `{{loop.key | upper}}` が空・`unknown_key` にならず描画される。`.size` 終端の生出力経路で `loop.size` が `emit_var_size` に落ちる不具合も修正。AOT (`injamm_codegen`) も既知の `loop.*` / `loop.parent.*` の raw・フィルタ付き出力とループ文脈収集に対応した。VM / NTTP / AOT の回帰テストと `SYNTAX.md` のループ変数説明を追加。
 
+- `fix: 整数フィルタ add/sub/mul の 64bit オーバーフローを飽和演算で解消する（#28）` — `filters.hpp` と `codegen_helpers.hpp` の整数 `add` / `sub` / `mul` が `long long` の符号付きオーバーフロー（UB）を起こしていたため、`int_filter_math.hpp` の飽和演算ヘルパで `LLONG_MAX` / `LLONG_MIN` にクランプするよう修正。VM / NTTP / AOT の回帰テストを追加し、README / SYNTAX に飽和仕様を明記。
+
 - VM と NTTP でフィルタチェーンの 5 個目以降を黙って無視せず、構文エラーを返すように修正（#50）。
 
 ## 2026-12-15
